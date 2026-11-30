@@ -1,0 +1,36 @@
+from django.test import TestCase
+from django.utils import timezone
+from rest_framework.test import APIClient
+from .models import IncidentCase
+
+class HealthEndpointTests(TestCase):
+    def test_health_endpoint_returns_service_status(self):
+        response = APIClient().get("/api/health/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "ok")
+
+class CaseArchiveEndpointTests(TestCase):
+    def setUp(self):
+        self.case = IncidentCase.objects.create(
+            reference="INC-TEST-01",
+            title="A test incident",
+            category="TEST",
+            summary="A controlled test record.",
+            severity=IncidentCase.Severity.HIGH,
+            status=IncidentCase.Status.NEW,
+            detected_at=timezone.now(),
+            impact_label="1 test record",
+            is_demo=True,
+        )
+        self.client = APIClient()
+
+    def test_case_archive_lists_cases(self):
+        response = self.client.get("/api/cases/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["results"][0]["reference"], "INC-TEST-01")
+
+    def test_case_detail_includes_evidence_and_events(self):
+        response = self.client.get(f"/api/cases/{self.case.id}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("evidence", response.data)
+        self.assertIn("events", response.data)
