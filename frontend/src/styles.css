@@ -158,3 +158,10 @@ h2 span{font:12px 'DM Mono',monospace;color:#77786e;vertical-align:middle}
 .modal-foot{display:flex;justify-content:space-between;border-top:1px solid #414139;padding-top:13px;margin-top:18px;font:8px 'DM Mono',monospace;letter-spacing:.7px;color:#77786e}
 .modal-foot span{color:#e56d48}
 @media(max-width:680px){.investigation-overlay{padding:8px}.investigation-modal{max-height:96vh;padding:17px}.investigation-columns{grid-template-columns:1fr}.investigation-modal-head h2{font-size:24px}.modal-foot{font-size:7px}}
+
+.graph-block{margin-top:14px}
+.graph-edge{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:8px;padding:11px 0;border-top:1px solid #34352f}
+.graph-edge>b{font:9px 'DM Mono',monospace;color:#eae5d9;overflow-wrap:anywhere}
+.graph-edge>span{text-align:center;color:#e56d48}
+.graph-edge>small,.graph-edge>em{grid-column:1/-1;font:8px 'DM Mono',monospace;color:#8d8e82;font-style:normal}
+.graph-edge>em{color:#c3b66c}
