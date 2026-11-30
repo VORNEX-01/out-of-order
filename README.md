@@ -1,0 +1,106 @@
+# OUT OF ORDER
+### Every failure leaves a story. Find out what really happened.
+
+**OUT OF ORDER** is an interactive incident-investigation experience built around a simple idea: when systems fail, the truth is rarely in one place. It is scattered across timelines, logs, transactions, service relationships, and conflicting accounts.
+
+This project turns that complexity into a structured investigation. Explore a case, inspect raw evidence, reconstruct the sequence of events, test competing explanations, and reach a defensible conclusion.
+
+> **Project status:** Early development. Case data is illustrative and does not represent real organizations or incidents.
+
+---
+
+## The experience
+
+- **Case Archive** — browse incidents and understand their operational context.
+- **Event Timeline** — reconstruct what happened and when.
+- **Evidence Desk** — inspect logs, requests, transactions, and incident notes.
+- **Connection Map** — follow relationships between services, events, and entities.
+- **Hypothesis Board** — compare explanations against supporting and contradicting evidence.
+- **Final Findings** — present root cause, confidence, and estimated impact with traceable reasoning.
+
+## Engineering direction
+
+The product is designed as a real full-stack application, not a static concept page.
+
+| Layer | Planned technology |
+|---|---|
+| Frontend | React, TypeScript |
+| UI and interaction | Tailwind CSS, Framer Motion |
+| Backend | Python, Django, Django REST Framework |
+| Data | PostgreSQL |
+| Core logic | Python-based evidence correlation and investigation rules |
+
+The analysis engine is intended to use explicit, inspectable application logic. AI services are not a prerequisite for the core investigation workflow.
+
+## Product principles
+
+1. **Evidence before conclusions.** Every finding should be traceable to evidence.
+2. **Readable complexity.** Dense technical information should remain navigable.
+3. **Real interaction.** Filters, timelines, relationships, and investigation states should do meaningful work.
+4. **Honest data.** Demonstration cases are clearly identified as illustrative.
+5. **Explainable reasoning.** Confidence and conclusions should have understandable foundations.
+
+## Documentation
+
+The Persian project guide will explain the product, its modules, architecture, data flow, and key terminology in a study-friendly format.
+
+## Development
+
+The repository is being built incrementally. Features will be documented as they become implemented and tested; planned capabilities are not presented as completed functionality.
+
+---
+
+# نسخه فارسی
+
+## OUT OF ORDER
+### هر اختلالی داستانی دارد؛ کشف کن واقعاً چه اتفاقی افتاده است.
+
+**OUT OF ORDER** یک تجربه تعاملی برای بررسی رخدادها و اختلالات پیچیده است. ایده اصلی ساده است: وقتی یک سیستم دچار مشکل می‌شود، معمولاً حقیقت در یک نقطه قرار ندارد؛ بلکه میان خطاها، لاگ‌ها، تراکنش‌ها، زمان‌بندی رویدادها و گزارش‌های متناقض پخش شده است.
+
+در این پروژه، کاربر یک پرونده را بررسی می‌کند، شواهد خام را می‌خواند، ترتیب اتفاقات را بازسازی می‌کند، توضیح‌های احتمالی را با هم مقایسه می‌کند و در نهایت به یک نتیجه مستند می‌رسد.
+
+> **وضعیت پروژه:** در مراحل ابتدایی توسعه. داده‌های پرونده‌ها صرفاً نمونه و نمایشی هستند و به سازمان یا رخداد واقعی اشاره ندارند.
+
+## بخش‌های اصلی محصول
+
+- **آرشیو پرونده‌ها (Case Archive):** مشاهده پرونده‌ها و شناخت زمینه هر رخداد.
+- **خط زمانی رویدادها (Event Timeline):** بازسازی ترتیب اتفاقات و زمان وقوع آن‌ها.
+- **میز شواهد (Evidence Desk):** بررسی لاگ‌ها، درخواست‌ها، تراکنش‌ها و یادداشت‌های رخداد.
+- **نقشه ارتباطات (Connection Map):** مشاهده ارتباط میان سرویس‌ها، رویدادها و موجودیت‌ها.
+- **تابلوی فرضیه‌ها (Hypothesis Board):** مقایسه توضیح‌های احتمالی با شواهد موافق و مخالف.
+- **گزارش نهایی (Final Findings):** ارائه علت ریشه‌ای، میزان اطمینان و خسارت تخمینی همراه با مسیر استدلال.
+
+## مسیر فنی پروژه
+
+این محصول به‌عنوان یک برنامه Full-Stack واقعی ساخته می‌شود، نه یک صفحه نمایشی ثابت.
+
+| لایه | فناوری موردنظر |
+|---|---|
+| فرانت‌اند | React و TypeScript |
+| رابط کاربری و تعاملات | Tailwind CSS و Framer Motion |
+| بک‌اند | Python، Django و Django REST Framework |
+| پایگاه داده | PostgreSQL |
+| منطق اصلی تحلیل | موتور اختصاصی ارتباط شواهد و قواعد بررسی رخداد با Python |
+
+هدف این است که منطق تحلیل بر پایه قواعد مشخص و قابل‌بررسی برنامه‌نویسی شود. برای اجرای جریان اصلی بررسی پرونده، وابستگی به سرویس هوش مصنوعی ضروری نخواهد بود.
+
+## اصول طراحی و توسعه
+
+1. **اول شواهد، بعد نتیجه:** هر نتیجه باید به شواهد مشخص قابل‌ردیابی باشد.
+2. **پیچیدگی قابل‌فهم:** اطلاعات فنی متراکم باید همچنان قابل پیمایش و فهم باشد.
+3. **تعامل واقعی:** فیلترها، خط زمانی، ارتباطات و وضعیت تحقیقات باید عملکرد معنادار داشته باشند.
+4. **صداقت در داده‌ها:** پرونده‌های نمایشی به‌روشنی نمونه و ساختگی معرفی می‌شوند.
+5. **استدلال قابل توضیح:** مبنای نتیجه‌گیری و میزان اطمینان باید قابل فهم باشد.
+
+## مستندات
+
+راهنمای فارسی پروژه، محصول، ماژول‌ها، معماری، جریان داده و اصطلاحات مهم را به زبان ساده و مناسب مطالعه توضیح خواهد داد.
+
+## وضعیت توسعه
+
+پروژه مرحله‌به‌مرحله توسعه داده می‌شود. قابلیت‌ها پس از پیاده‌سازی و آزمایش مستند خواهند شد؛ قابلیت‌های برنامه‌ریزی‌شده به‌عنوان امکانات تکمیل‌شده معرفی نمی‌شوند.
+
+---
+
+**Built with VORNEX**  
+**ساخته‌شده با VORNEX**
