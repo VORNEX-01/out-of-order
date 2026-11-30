@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity, ArrowUpRight, ArrowUpRightFromSquare,
@@ -13,7 +13,7 @@ type CaseItem = {
   impact: string; summary: string; signals: number; accent: string;
 };
 
-const cases: CaseItem[] = [
+const demoCases: CaseItem[] = [
   { id: "INC-0248", title: "The duplicate charge", category: "PAYMENT INTEGRITY", severity: "CRITICAL", status: "IN REVIEW", date: "NOV 28, 2026", time: "14:32:08 UTC", impact: "$18,420", summary: "A retry loop appears to have crossed the payment boundary. 34 customers report duplicate captures.", signals: 128, accent: "coral" },
   { id: "INC-0247", title: "Inventory afterimage", category: "DATA CONSISTENCY", severity: "HIGH", status: "IN REVIEW", date: "NOV 27, 2026", time: "09:16:42 UTC", impact: "612 units", summary: "Warehouse counts diverge from the order ledger after a delayed synchronization window.", signals: 86, accent: "olive" },
   { id: "INC-0246", title: "A quiet disappearance", category: "ORDER LIFECYCLE", severity: "HIGH", status: "NEW", date: "NOV 26, 2026", time: "22:04:19 UTC", impact: "19 orders", summary: "Successful payment events have no corresponding order records in the primary service.", signals: 64, accent: "blue" },
@@ -22,19 +22,59 @@ const cases: CaseItem[] = [
 
 const filters = ["ALL CASES", "IN REVIEW", "NEW", "RESOLVED"] as const;
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
+
 function App() {
+  const [caseItems, setCaseItems] = useState<CaseItem[]>(demoCases);
   const [activeFilter, setActiveFilter] = useState<(typeof filters)[number]>("ALL CASES");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("INC-0248");
   const [showFilters, setShowFilters] = useState(false);
 
-  const visibleCases = useMemo(() => cases.filter((item) => {
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API_BASE}/cases/?page_size=50`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Case archive API unavailable");
+        return response.json();
+      })
+      .then((payload: { results?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>) => {
+        const records = Array.isArray(payload) ? payload : payload.results ?? [];
+        const mapped = records.map((record): CaseItem => {
+          const detected = new Date(String(record.detected_at));
+          const status = String(record.status || "new").replace("_", " ").toUpperCase() as CaseItem["status"];
+          return {
+            id: String(record.reference),
+            title: String(record.title),
+            category: String(record.category),
+            severity: String(record.severity || "medium").toUpperCase() as CaseItem["severity"],
+            status,
+            date: detected.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric", timeZone: "UTC" }).toUpperCase(),
+            time: detected.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" }) + " UTC",
+            impact: String(record.impact_label || "Under review"),
+            summary: String(record.summary),
+            signals: Number(record.evidence_count || 0) + Number(record.event_count || 0),
+            accent: "coral",
+          };
+        });
+        if (mapped.length) {
+          setCaseItems(mapped);
+          setSelected(mapped[0].id);
+        }
+      })
+      .catch(() => {
+        // Keep the clearly illustrative local archive available when the API is offline.
+      });
+    return () => controller.abort();
+  }, []);
+
+  const visibleCases = useMemo(() => caseItems.filter((item) => {
     const matchesFilter = activeFilter === "ALL CASES" || item.status === activeFilter;
     const haystack = [item.id, item.title, item.category, item.summary].join(" ").toLowerCase();
     return matchesFilter && haystack.includes(query.toLowerCase());
-  }), [activeFilter, query]);
+  }), [caseItems, activeFilter, query]);
 
-  const selectedCase = cases.find((item) => item.id === selected) ?? cases[0];
+  const selectedCase = caseItems.find((item) => item.id === selected) ?? cases[0];
 
   return (
     <main className="app-shell">
