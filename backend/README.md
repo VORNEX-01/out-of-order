@@ -92,3 +92,5 @@ Token authentication and protected write routes are an MVP foundation, not a com
 - Authenticated users in the `Analysts` or `Administrators` group can create and update investigation records.
 - Other authenticated users are viewers and cannot change records or read the audit trail.
 - Assign group membership through Django Admin. The groups are created by an administrator when needed.
+
+When `DJANGO_DEBUG=false`, `DJANGO_SECRET_KEY` is mandatory. Production settings enable HTTPS redirect, HSTS, secure/HTTP-only cookies, and a strict referrer policy. Do not reuse the development fallback secret in deployment.
