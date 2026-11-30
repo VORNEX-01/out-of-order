@@ -1,7 +1,7 @@
 import re
 from itertools import combinations
 
-IDENTIFIER_PATTERN = re.compile(r"\\b(?:TX|ORD|PAY|CHK|REQ|USR)-[A-Z0-9-]{3,}\\b", re.IGNORECASE)
+IDENTIFIER_PATTERN = re.compile(r"\b(?:TX|ORD|PAY|CHK|REQ|USR)-[A-Z0-9-]{3,}\b", re.IGNORECASE)
 
 def _evidence_text(item):
     parts = [item.reference, item.source, item.description]
