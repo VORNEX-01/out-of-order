@@ -176,7 +176,7 @@ function App() {
                   <p className="detail-summary">{selectedCase.summary}</p>
                   <div className="detail-rule"/>
                   <div className="detail-facts"><div><span>FIRST DETECTED</span><b><Clock3 size={13}/>{selectedCase.time}</b></div><div><span>ESTIMATED IMPACT</span><b>{selectedCase.impact}</b></div><div><span>LINKED SIGNALS</span><b><Activity size={13}/>{selectedCase.signals} records</b></div></div>
-                  <div className="detail-bottom"><span className={"severity "+selectedCase.severity.toLowerCase()}><i/>{selectedCase.severity} PRIORITY</span><button className="open-case" onClick={()=>setSelected(selectedCase.id)}>OPEN CASE FILE <ArrowUpRightFromSquare size={14}/></button></div>
+                  <div className="detail-bottom"><span className={"severity "+selectedCase.severity.toLowerCase()}><i/>{selectedCase.severity} PRIORITY</span><button className="open-case" onClick={()=>void openCase()}>OPEN CASE FILE <ArrowUpRightFromSquare size={14}/></button></div>
                 </motion.aside>
               </AnimatePresence>
             </div>
@@ -184,6 +184,31 @@ function App() {
           <footer className="page-footer"><span>OUT OF ORDER <b>—</b> AN INVESTIGATION INTO THE UNEXPECTED.</span><span>ALL CASE DATA IS ILLUSTRATIVE <b>·</b> BUILT WITH VORNEX</span></footer>
         </div>
       </section>
+
+      {investigationOpen && <div className="investigation-overlay" onClick={() => setInvestigationOpen(false)}>
+        <section className="investigation-modal" onClick={(event) => event.stopPropagation()}>
+          <header className="investigation-modal-head">
+            <div><span className="eyebrow"><span className="eyebrow-line"/> INVESTIGATION FILE / {selectedCase.id}</span><h2>{selectedCase.title}</h2></div>
+            <button className="modal-close" onClick={() => setInvestigationOpen(false)}>×</button>
+          </header>
+          {investigationLoading ? <p className="investigation-empty">RETRIEVING CASE EVIDENCE…</p> : investigation ? <>
+            <p className="investigation-summary">{selectedCase.summary}</p>
+            <div className="investigation-columns">
+              <section className="investigation-block"><h3>EVENT TIMELINE <small>{investigation.events.length} EVENTS</small></h3>
+                {investigation.events.map((event) => <article className="timeline-entry" key={event.id}><time>{new Date(event.occurred_at).toLocaleTimeString("en-GB",{timeZone:"UTC"})} UTC</time><b>{event.title}</b><small>{event.service} / {event.event_type.toUpperCase()}</small></article>)}
+              </section>
+              <section className="investigation-block"><h3>EVIDENCE DESK <small>{investigation.evidence.length} RECORDS</small></h3>
+                {investigation.evidence.map((item) => <article className="evidence-entry" key={item.id}><b>{item.reference} · {item.kind.toUpperCase()}</b><small>{item.source}</small><p>{item.description}</p></article>)}
+              </section>
+            </div>
+            <section className="investigation-block hypothesis-block"><h3>WORKING HYPOTHESES</h3>
+              {investigation.hypotheses.map((item)=><article className="hypothesis-entry" key={item.id}><b>{item.title}</b><strong>{item.confidence}% CONFIDENCE</strong><p>{item.explanation}</p></article>)}
+              {investigation.hypotheses.length===0 && <p>No hypotheses recorded.</p>}
+            </section>
+          </> : <p className="investigation-empty">Detailed records are unavailable. Start the Django API and try again.</p>}
+          <footer className="modal-foot">ILLUSTRATIVE INVESTIGATION DATA <span>BUILT WITH VORNEX</span></footer>
+        </section>
+      </div>}
     </main>
   );
 }
