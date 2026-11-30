@@ -27,7 +27,9 @@ const navigation: {id:Page;label:string;icon:typeof Activity;group:string}[] = [
 
 function App(){
  const {cases,selected,setSelected,detail,analysis,loading,online,reload}=useCaseWorkspace();
- const [page,setPage]=useState<Page>("overview");
+ const [page,setPage]=useState<Page>(()=>{const route=window.location.hash.slice(1) as Page;return navigation.some(item=>item.id===route)?route:"overview";});
+ useEffect(()=>{const syncRoute=()=>{const route=window.location.hash.slice(1) as Page;if(navigation.some(item=>item.id===route))setPage(route);};window.addEventListener("hashchange",syncRoute);syncRoute();return()=>window.removeEventListener("hashchange",syncRoute);},[]);
+ const navigate=(next:Page)=>{if(window.location.hash!=="#"+next)window.location.hash=next;setPage(next);};
  const [query,setQuery]=useState(""),[filter,setFilter]=useState("ALL");
  const [eventFilter,setEventFilter]=useState("ALL"),[eventQuery,setEventQuery]=useState("");
  const [token,setToken]=useState(()=>sessionStorage.getItem("ooo_token")||"");
@@ -56,11 +58,11 @@ function App(){
   }catch(error){setLoginError(error instanceof Error?error.message:"Sign in failed.");}
  }
  function signOut(){sessionStorage.removeItem("ooo_token");sessionStorage.removeItem("ooo_user");setToken("");setUsername("");setAudit([]);}
- const openCase=(id:string)=>{setSelected(id);setPage("cases");};
+ const openCase=(id:string)=>{setSelected(id);navigate("cases");};
 
  return <main className="workspace">
   <header className="app-topbar">
-   <a className="app-brand" href="#overview" onClick={e=>{e.preventDefault();setPage("overview")}}>
+   <a className="app-brand" href="#overview" onClick={e=>{e.preventDefault();navigate("overview")}}>
     <span className="brand-symbol">O/O</span><span className="brand-name">OUT OF ORDER<small>INCIDENT INTELLIGENCE</small></span>
    </a>
    <div className="topbar-status"><i className={online?"live":"offline"}/>{online?"API CONNECTED":"LOCAL MODE"}<span className="topbar-divider"/>WORKSPACE / 001</div>
@@ -79,7 +81,7 @@ function App(){
     <div className="rail-caption">NAVIGATION</div>
     {["WORKSPACE","INTELLIGENCE","RECORDS","SYSTEM"].map(group=><div className="nav-group" key={group}>
      <div className="nav-group-label">{group}</div>
-     {navigation.filter(item=>item.group===group).map(item=><button key={item.id} className={"nav-item "+(page===item.id?"active":"")} onClick={()=>setPage(item.id)}>
+     {navigation.filter(item=>item.group===group).map(item=><button key={item.id} className={"nav-item "+(page===item.id?"active":"")} onClick={()=>navigate(item.id)}>
       <item.icon size={16}/><span>{item.label}</span>{page===item.id&&<b/>}
      </button>)}
     </div>)}
@@ -90,7 +92,7 @@ function App(){
     <div className="page-breadcrumb"><span>OUT OF ORDER</span><span>/</span><b>{navigation.find(n=>n.id===page)?.label.toUpperCase()}</b><span className="breadcrumb-spacer"/><span>30 NOV 2026</span></div>
 
     {page==="overview"&&<section className="page-content">
-     <div className="page-heading"><div><div className="eyebrow">COMMAND CENTER / 01</div><h1>Incident overview<span>.</span></h1><p>A working view of active investigations, indexed evidence and unresolved signals.</p></div><button className="red-button" onClick={()=>setPage("cases")}>OPEN CASE REGISTER <ArrowUpRight size={15}/></button></div>
+     <div className="page-heading"><div><div className="eyebrow">COMMAND CENTER / 01</div><h1>Incident overview<span>.</span></h1><p>A working view of active investigations, indexed evidence and unresolved signals.</p></div><button className="red-button" onClick={()=>navigate("cases")}>OPEN CASE REGISTER <ArrowUpRight size={15}/></button></div>
      <div className="metric-grid">
       <Metric label="TOTAL CASE FILES" value={cases.length.toString().padStart(2,"0")} note="Indexed incidents"/>
       <Metric label="UNDER REVIEW" value={cases.filter(c=>c.status!=="RESOLVED").length.toString().padStart(2,"0")} note="Require investigation"/>
@@ -98,7 +100,7 @@ function App(){
       <Metric label="EVIDENCE INDEXED" value={cases.reduce((sum,c)=>sum+c.signals,0).toString().padStart(2,"0")} note="Across visible cases"/>
      </div>
      <div className="dashboard-columns">
-      <section className="surface-panel"><PanelHead index="01" title="RECENT CASE FILES" action="VIEW REGISTER" onAction={()=>setPage("cases")}/>
+      <section className="surface-panel"><PanelHead index="01" title="RECENT CASE FILES" action="VIEW REGISTER" onAction={()=>navigate("cases")}/>
        <div className="recent-list">{cases.slice(0,5).map(c=><button className="recent-case" key={c.id} onClick={()=>openCase(c.id)}><span className="case-ref">{c.id}</span><span className="recent-title">{c.title}<small>{c.category} / {c.impact}</small></span><span className={"severity-tag "+c.severity.toLowerCase()}>{c.severity}</span><ArrowUpRight size={15}/></button>)}</div>
       </section>
       <section className="surface-panel signal-panel"><PanelHead index="02" title="SYSTEM STATUS"/>
@@ -124,13 +126,13 @@ function App(){
 
     {page==="evidence"&&<section className="page-content">
      <div className="page-heading"><div><div className="eyebrow">INTELLIGENCE / 03</div><h1>Evidence desk<span>.</span></h1><p>Inspect source records and raw payloads attached to the selected incident.</p></div><div className="heading-stamp">SOURCE<br/>MATERIAL</div></div>
-     <div className="context-banner"><span>ACTIVE CASE</span><b>{active?.id||"NO CASE SELECTED"}</b><span>{active?.title||"Select a case in the register to inspect evidence."}</span><button onClick={()=>setPage("cases")}>CHANGE CASE ↗</button></div>
+     <div className="context-banner"><span>ACTIVE CASE</span><b>{active?.id||"NO CASE SELECTED"}</b><span>{active?.title||"Select a case in the register to inspect evidence."}</span><button onClick={()=>navigate("cases")}>CHANGE CASE ↗</button></div>
      <div className="evidence-page-grid"><div className="evidence-page-summary"><span>INDEXED RECORDS</span><strong>{detail?.evidence.length??"—"}</strong><p>Evidence entries linked to this case file.</p><span>SOURCE INTEGRITY</span><strong>TRACEABLE</strong><p>Each record retains its source and occurrence timestamp.</p></div><EvidencePanel evidence={detail?.evidence||[]} loading={loading}/></div>
     </section>}
 
     {page==="hypotheses"&&<section className="page-content">
      <div className="page-heading"><div><div className="eyebrow">INTELLIGENCE / 04</div><h1>Hypothesis board<span>.</span></h1><p>Review competing explanations and the evidence supporting or contradicting them.</p></div><div className="heading-stamp">NO ASSUMPTIONS<br/>WITHOUT EVIDENCE</div></div>
-     <div className="context-banner"><span>ACTIVE CASE</span><b>{active?.id||"—"}</b><span>{active?.title||""}</span><button onClick={()=>setPage("cases")}>CHANGE CASE ↗</button></div>
+     <div className="context-banner"><span>ACTIVE CASE</span><b>{active?.id||"—"}</b><span>{active?.title||""}</span><button onClick={()=>navigate("cases")}>CHANGE CASE ↗</button></div>
      <AnalysisWorkspace analysis={analysis}/>
      <p className="method-note standalone-note">Confidence values are calculated from linked supporting and contradicting records. They are not statistical probabilities or proof of causation.</p>
     </section>}
