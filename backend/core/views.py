@@ -1,11 +1,11 @@
 from django.db.models import Count
-from django.http import JsonResponse
 from rest_framework import generics
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import IncidentCase
 from .serializers import IncidentCaseDetailSerializer, IncidentCaseSerializer
+from .services.correlation import analyze_case
 
 class HealthView(APIView):
     authentication_classes = []
@@ -36,3 +36,11 @@ class CaseListView(generics.ListAPIView):
 class CaseDetailView(generics.RetrieveAPIView):
     serializer_class = IncidentCaseDetailSerializer
     queryset = IncidentCase.objects.prefetch_related("evidence", "events", "hypotheses")
+
+class CaseAnalysisView(generics.RetrieveAPIView):
+    queryset = IncidentCase.objects.prefetch_related(
+        "evidence", "events", "hypotheses__evidence_links"
+    )
+
+    def retrieve(self, request, *args, **kwargs):
+        return Response(analyze_case(self.get_object()))
