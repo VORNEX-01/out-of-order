@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 
 type CaseItem = {
-  id: string; title: string; category: string; severity: "CRITICAL" | "HIGH" | "MEDIUM";
+  id: string; title: string; category: string; severity: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
   status: "IN REVIEW" | "NEW" | "RESOLVED"; date: string; time: string;
   impact: string; summary: string; signals: number; accent: string;
 };
