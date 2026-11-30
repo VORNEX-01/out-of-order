@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 
 from .models import AnalystNote, AuditEntry, Evidence, Hypothesis, IncidentCase
 from .workflow_serializers import (
-    AnalystNoteSerializer, HypothesisEvidenceWriteSerializer,
+    AnalystNoteSerializer, EvidenceUpdateSerializer, HypothesisEvidenceWriteSerializer,
     HypothesisWriteSerializer, WritableCaseSerializer, WritableEvidenceSerializer,
 )
 
@@ -17,6 +17,14 @@ def record(request, case, action, target, target_id=None, changes=None):
         target_type=target, target_id=str(target_id or ""),
         changes=changes or {},
     )
+
+
+def changed_fields(instance, serializer, fields):
+    return {
+        field: {"from": str(getattr(instance, field)), "to": str(serializer.validated_data[field])}
+        for field in fields if field in serializer.validated_data
+        and getattr(instance, field) != serializer.validated_data[field]
+    }
 
 
 class AuthStatusView(APIView):
@@ -44,11 +52,9 @@ class CaseWriteDetailView(generics.RetrieveUpdateAPIView):
 
     def perform_update(self, serializer):
         instance = self.get_object()
-        before = {field: getattr(instance, field) for field in ("title", "severity", "status", "summary")}
+        changes = changed_fields(instance, serializer, ("title", "category", "summary", "severity", "status", "impact_label"))
         with transaction.atomic():
             case = serializer.save()
-            after = {field: getattr(case, field) for field in before}
-            changes = {key: {"from": str(before[key]), "to": str(after[key])} for key in before if before[key] != after[key]}
             if changes:
                 record(self.request, case, "case.updated", "case", case.pk, changes)
 
@@ -62,6 +68,20 @@ class EvidenceCreateView(generics.CreateAPIView):
             evidence = serializer.save()
             record(self.request, evidence.case, "evidence.ingested", "evidence", evidence.pk,
                    {"reference": evidence.reference, "kind": evidence.kind})
+
+
+class EvidenceUpdateView(generics.RetrieveUpdateAPIView):
+    queryset = Evidence.objects.select_related("case")
+    serializer_class = EvidenceUpdateSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_update(self, serializer):
+        instance = self.get_object()
+        changes = changed_fields(instance, serializer, ("reference", "kind", "source", "occurred_at", "content", "description"))
+        with transaction.atomic():
+            evidence = serializer.save()
+            if changes:
+                record(self.request, evidence.case, "evidence.updated", "evidence", evidence.pk, changes)
 
 
 class AnalystNoteListCreateView(generics.ListCreateAPIView):
@@ -91,7 +111,27 @@ class HypothesisListCreateView(generics.ListCreateAPIView):
         case = get_object_or_404(IncidentCase, pk=self.kwargs["case_id"])
         with transaction.atomic():
             hypothesis = serializer.save(case=case)
+            if hypothesis.is_primary:
+                Hypothesis.objects.filter(case=case).exclude(pk=hypothesis.pk).update(is_primary=False)
             record(self.request, case, "hypothesis.created", "hypothesis", hypothesis.pk)
+
+
+class HypothesisDetailView(generics.RetrieveUpdateAPIView):
+    serializer_class = HypothesisWriteSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Hypothesis.objects.filter(case_id=self.kwargs["case_id"]).select_related("case")
+
+    def perform_update(self, serializer):
+        instance = self.get_object()
+        changes = changed_fields(instance, serializer, ("title", "explanation", "is_primary"))
+        with transaction.atomic():
+            hypothesis = serializer.save()
+            if hypothesis.is_primary:
+                Hypothesis.objects.filter(case=hypothesis.case).exclude(pk=hypothesis.pk).update(is_primary=False)
+            if changes:
+                record(self.request, hypothesis.case, "hypothesis.updated", "hypothesis", hypothesis.pk, changes)
 
 
 class HypothesisEvidenceCreateView(generics.CreateAPIView):

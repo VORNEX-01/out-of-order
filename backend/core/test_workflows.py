@@ -64,3 +64,28 @@ class WorkflowApiTests(APITestCase):
             "stance": "supports", "rationale": "Cross-case link should be rejected.",
         }, format="json")
         self.assertEqual(response.status_code, 400)
+
+    def test_hypothesis_update_is_scoped_and_audited(self):
+        self.authenticate()
+        hypothesis = Hypothesis.objects.create(case=self.case, title="Retry storm")
+        response = self.client.patch(f"/api/cases/{self.case.pk}/hypotheses/{hypothesis.pk}/", {
+            "title": "Retry storm after timeout", "is_primary": True
+        }, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(AuditEntry.objects.filter(case=self.case, action="hypothesis.updated").exists())
+
+    def test_evidence_update_is_audited_and_cannot_move_case(self):
+        self.authenticate()
+        evidence = Evidence.objects.create(
+            case=self.case, reference="LOG-EDIT-01", kind="log", source="worker",
+            occurred_at=datetime(2026, 11, 30, tzinfo=timezone.utc), content={"state": "old"},
+        )
+        response = self.client.patch(f"/api/evidence/{evidence.pk}/", {
+            "reference": "LOG-EDIT-02", "content": {"state": "reviewed"},
+            "case": "00000000-0000-0000-0000-000000000001",
+        }, format="json")
+        self.assertEqual(response.status_code, 200)
+        evidence.refresh_from_db()
+        self.assertEqual(evidence.case_id, self.case.pk)
+        self.assertEqual(evidence.reference, "LOG-EDIT-02")
+        self.assertTrue(AuditEntry.objects.filter(case=self.case, action="evidence.updated").exists())

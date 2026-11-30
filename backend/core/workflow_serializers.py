@@ -24,6 +24,15 @@ class WritableEvidenceSerializer(serializers.ModelSerializer):
         read_only_fields = ["id"]
 
 
+class EvidenceUpdateSerializer(serializers.ModelSerializer):
+    case = serializers.PrimaryKeyRelatedField(read_only=True)
+
+    class Meta:
+        model = Evidence
+        fields = ["id", "case", "reference", "kind", "source", "occurred_at", "content", "description"]
+        read_only_fields = ["id", "case"]
+
+
 class AnalystNoteSerializer(serializers.ModelSerializer):
     case = serializers.PrimaryKeyRelatedField(read_only=True)
     author = serializers.CharField(source="author.username", read_only=True)

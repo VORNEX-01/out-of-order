@@ -77,3 +77,9 @@ Demo records must be marked with `is_demo=True`. Never insert real customer data
 ## Security scope
 
 Token authentication and protected write routes are an MVP foundation, not a complete production security model. Role-based permissions, account provisioning, token lifecycle controls, rate limiting, deployment secrets, HTTPS configuration, and operational security review remain required before production use.
+
+### Update operations
+
+- `PATCH /api/evidence/{uuid}/` � update an existing evidence record without allowing it to be moved to another case.
+- `PATCH /api/cases/{case_uuid}/hypotheses/{hypothesis_uuid}/` � update a hypothesis within its owning case.
+- Setting a hypothesis as primary clears the previous primary candidate in that case.
