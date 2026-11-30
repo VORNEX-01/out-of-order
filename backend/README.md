@@ -94,3 +94,5 @@ Token authentication and protected write routes are an MVP foundation, not a com
 - Assign group membership through Django Admin. The groups are created by an administrator when needed.
 
 When `DJANGO_DEBUG=false`, `DJANGO_SECRET_KEY` is mandatory. Production settings enable HTTPS redirect, HSTS, secure/HTTP-only cookies, and a strict referrer policy. Do not reuse the development fallback secret in deployment.
+
+The token endpoint is scoped-throttled to 50 requests per hour per client identity in the current MVP configuration. Review the rate and proxy/IP configuration before deployment.

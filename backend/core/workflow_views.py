@@ -1,7 +1,9 @@
 from django.db import models, transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions
+from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .models import AnalystNote, AuditEntry, Evidence, Hypothesis, IncidentCase
@@ -10,6 +12,11 @@ from .workflow_serializers import (
     AnalystNoteSerializer, EvidenceUpdateSerializer, HypothesisEvidenceWriteSerializer,
     HypothesisWriteSerializer, WritableCaseSerializer, WritableEvidenceSerializer,
 )
+
+
+class ThrottledTokenView(ObtainAuthToken):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
 
 
 def record(request, case, action, target, target_id=None, changes=None):
