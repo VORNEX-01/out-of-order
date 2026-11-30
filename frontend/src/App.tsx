@@ -74,7 +74,7 @@ function App() {
     return matchesFilter && haystack.includes(query.toLowerCase());
   }), [caseItems, activeFilter, query]);
 
-  const selectedCase = caseItems.find((item) => item.id === selected) ?? cases[0];
+  const selectedCase = caseItems.find((item) => item.id === selected) ?? demoCases[0];
 
   return (
     <main className="app-shell">
