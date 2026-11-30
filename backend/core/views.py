@@ -21,7 +21,7 @@ class CaseListView(generics.ListAPIView):
         queryset = IncidentCase.objects.annotate(
             evidence_count=Count("evidence", distinct=True),
             event_count=Count("events", distinct=True),
-        )
+        ).order_by("-detected_at")
         status = self.request.query_params.get("status")
         severity = self.request.query_params.get("severity")
         search = self.request.query_params.get("search")
