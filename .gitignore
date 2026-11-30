@@ -28,4 +28,6 @@ Thumbs.db
 *.log
 tmp/
 .cache/
-\n# TypeScript build metadata\n*.tsbuildinfo\n
+
+# TypeScript build metadata
+*.tsbuildinfo
