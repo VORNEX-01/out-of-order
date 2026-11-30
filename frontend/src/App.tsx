@@ -1,0 +1,131 @@
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Activity, ArrowDownRight, ArrowUpRight, ArrowUpRightFromSquare,
+  Archive, ArrowRight, AudioWaveform, ChevronDown, CircleDot,
+  Clock3, Command, FileSearch, Filter, Fingerprint, Layers3,
+  Search, ShieldAlert, SlidersHorizontal, Sparkles, Workflow,
+} from "lucide-react";
+
+type CaseItem = {
+  id: string; title: string; category: string; severity: "CRITICAL" | "HIGH" | "MEDIUM";
+  status: "IN REVIEW" | "NEW" | "RESOLVED"; date: string; time: string;
+  impact: string; summary: string; signals: number; accent: string;
+};
+
+const cases: CaseItem[] = [
+  { id: "INC-0248", title: "The duplicate charge", category: "PAYMENT INTEGRITY", severity: "CRITICAL", status: "IN REVIEW", date: "NOV 28, 2026", time: "14:32:08 UTC", impact: "$18,420", summary: "A retry loop appears to have crossed the payment boundary. 34 customers report duplicate captures.", signals: 128, accent: "coral" },
+  { id: "INC-0247", title: "Inventory afterimage", category: "DATA CONSISTENCY", severity: "HIGH", status: "IN REVIEW", date: "NOV 27, 2026", time: "09:16:42 UTC", impact: "612 units", summary: "Warehouse counts diverge from the order ledger after a delayed synchronization window.", signals: 86, accent: "olive" },
+  { id: "INC-0246", title: "A quiet disappearance", category: "ORDER LIFECYCLE", severity: "HIGH", status: "NEW", date: "NOV 26, 2026", time: "22:04:19 UTC", impact: "19 orders", summary: "Successful payment events have no corresponding order records in the primary service.", signals: 64, accent: "blue" },
+  { id: "INC-0245", title: "The eleven-minute gap", category: "SERVICE DEGRADATION", severity: "MEDIUM", status: "RESOLVED", date: "NOV 24, 2026", time: "11:51:03 UTC", impact: "11m 42s", summary: "A queue consumer stopped acknowledging messages while upstream health checks stayed green.", signals: 43, accent: "paper" },
+];
+
+const filters = ["ALL CASES", "IN REVIEW", "NEW", "RESOLVED"] as const;
+
+function App() {
+  const [activeFilter, setActiveFilter] = useState<(typeof filters)[number]>("ALL CASES");
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState("INC-0248");
+  const [showFilters, setShowFilters] = useState(false);
+
+  const visibleCases = useMemo(() => cases.filter((item) => {
+    const matchesFilter = activeFilter === "ALL CASES" || item.status === activeFilter;
+    const haystack = [item.id, item.title, item.category, item.summary].join(" ").toLowerCase();
+    return matchesFilter && haystack.includes(query.toLowerCase());
+  }), [activeFilter, query]);
+
+  const selectedCase = cases.find((item) => item.id === selected) ?? cases[0];
+
+  return (
+    <main className="app-shell">
+      <aside className="sidebar">
+        <a className="brand" href="#" aria-label="Out of Order home">
+          <span className="brand-mark"><span /></span>
+          <span className="brand-name">OUT OF <b>ORDER</b><small>INCIDENT INTELLIGENCE</small></span>
+        </a>
+        <div className="side-label">WORKSPACE</div>
+        <nav className="nav-list">
+          <a className="nav-item active" href="#archive"><Archive size={16}/><span>Case archive</span><span className="nav-count">04</span></a>
+          <a className="nav-item muted" href="#signals"><Activity size={16}/><span>Live signals</span><span className="live-dot"/></a>
+          <a className="nav-item muted" href="#methods"><Workflow size={16}/><span>Method library</span></a>
+        </nav>
+        <div className="side-rule"/>
+        <div className="side-label">YOUR DESK</div>
+        <div className="desk-card">
+          <div className="desk-icon"><Fingerprint size={17}/></div>
+          <div><b>Field analyst</b><small>Independent access</small></div>
+          <span className="online-dot"/>
+        </div>
+        <div className="sidebar-bottom">
+          <div className="system-status"><span className="status-pulse"/> ALL SYSTEMS NOMINAL</div>
+          <div className="sidebar-foot"><span>VORNEX LABS</span><span>EDITION 001 / 2026</span></div>
+        </div>
+      </aside>
+
+      <section className="main-panel" id="archive">
+        <header className="topbar">
+          <div className="breadcrumb">FIELD DESK <span>/</span> <b>CASE ARCHIVE</b></div>
+          <div className="top-actions"><span className="utc-clock"><span className="live-dot"/> ARCHIVE SYNCED</span><button className="avatar">M<span className="avatar-dot"/></button></div>
+        </header>
+
+        <div className="content-wrap">
+          <section className="intro">
+            <div className="eyebrow"><span className="eyebrow-line"/> INVESTIGATION UNIT <span className="eyebrow-index">NO. 001 — GLOBAL</span></div>
+            <div className="intro-row">
+              <div><h1>Nothing happens<br/><em>without a trace.</em></h1><p className="intro-copy">A record of things that went wrong.<br/>And the evidence left behind.</p></div>
+              <div className="archive-stamp"><span>THE</span><b>O/O</b><span>RECORDS OFFICE<br/>EST. 2026</span></div>
+            </div>
+          </section>
+
+          <section className="metrics" aria-label="Archive overview">
+            <div className="metric"><span className="metric-label">OPEN INVESTIGATIONS <CircleDot size={13}/></span><strong>03</strong><small><span className="metric-up"><ArrowUpRight size={12}/> 1</span> since yesterday</small></div>
+            <div className="metric"><span className="metric-label">EVIDENCE INDEXED <Layers3 size={13}/></span><strong>321</strong><small>Across all active cases</small></div>
+            <div className="metric"><span className="metric-label">EST. OPERATIONAL IMPACT <Activity size={13}/></span><strong>$18.4k</strong><small>Highest active exposure</small></div>
+            <div className="metric metric-note"><span className="metric-label">FIELD NOTE <AudioWaveform size={13}/></span><p>“The first explanation<br/>is rarely the right one.”</p><small>INVESTIGATION PRINCIPLE / 01</small></div>
+          </section>
+
+          <section className="archive-section">
+            <div className="section-heading">
+              <div><div className="eyebrow"><span className="eyebrow-line"/> THE RECORDS</div><h2>Case archive <span>({String(visibleCases.length).padStart(2,"0")})</span></h2></div>
+              <div className="archive-tools">
+                <label className="search-box"><Search size={15}/><input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="Find a case..." /><kbd>⌘ K</kbd></label>
+                <button className={showFilters ? "tool-button selected" : "tool-button"} onClick={()=>setShowFilters(!showFilters)}><SlidersHorizontal size={15}/> <span>Filter</span><ChevronDown size={13}/></button>
+              </div>
+            </div>
+            <AnimatePresence>
+              {showFilters && <motion.div className="filter-row" initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}}>
+                {filters.map((filter)=><button key={filter} onClick={()=>setActiveFilter(filter)} className={activeFilter===filter?"filter-chip active":"filter-chip"}>{filter}</button>)}
+              </motion.div>}
+            </AnimatePresence>
+            <div className="case-layout">
+              <div className="case-list">
+                <div className="list-head"><span>REFERENCE / SUBJECT</span><span>SEVERITY</span><span>STATE</span></div>
+                {visibleCases.map((item,index)=><motion.button layout key={item.id} className={selected===item.id?"case-row selected":"case-row"} onClick={()=>setSelected(item.id)} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:index*.045}}>
+                  <span className="case-main"><span className="case-id">{item.id}</span><b>{item.title}</b><small>{item.category}</small></span>
+                  <span className={"severity "+item.severity.toLowerCase()}><i/>{item.severity}</span>
+                  <span className={"case-state "+item.status.toLowerCase().replace(" ","-")}>{item.status}</span>
+                </motion.button>)}
+                {visibleCases.length===0&&<div className="empty-state"><FileSearch size={22}/><b>No matching records</b><span>Try another search or filter.</span></div>}
+                <div className="list-foot"><span>SHOWING {String(visibleCases.length).padStart(2,"0")} OF 04 RECORDS</span><span>ARCHIVE / VOL. 01</span></div>
+              </div>
+              <AnimatePresence mode="wait">
+                <motion.aside key={selectedCase.id} className="case-detail" initial={{opacity:0,x:12}} animate={{opacity:1,x:0}} exit={{opacity:0,x:-8}} transition={{duration:.2}}>
+                  <div className="detail-top"><span>SELECTED FILE <b>↗</b></span><span className="file-corner">O/O</span></div>
+                  <div className="detail-id">{selectedCase.id} <span>·</span> {selectedCase.date}</div>
+                  <h3>{selectedCase.title}</h3>
+                  <p className="detail-summary">{selectedCase.summary}</p>
+                  <div className="detail-rule"/>
+                  <div className="detail-facts"><div><span>FIRST DETECTED</span><b><Clock3 size={13}/>{selectedCase.time}</b></div><div><span>ESTIMATED IMPACT</span><b>{selectedCase.impact}</b></div><div><span>LINKED SIGNALS</span><b><Activity size={13}/>{selectedCase.signals} records</b></div></div>
+                  <div className="detail-bottom"><span className={"severity "+selectedCase.severity.toLowerCase()}><i/>{selectedCase.severity} PRIORITY</span><button className="open-case" onClick={()=>setSelected(selectedCase.id)}>OPEN CASE FILE <ArrowUpRightFromSquare size={14}/></button></div>
+                </motion.aside>
+              </AnimatePresence>
+            </div>
+          </section>
+          <footer className="page-footer"><span>OUT OF ORDER <b>—</b> AN INVESTIGATION INTO THE UNEXPECTED.</span><span>ALL CASE DATA IS ILLUSTRATIVE <b>·</b> BUILT WITH VORNEX</span></footer>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export default App;
