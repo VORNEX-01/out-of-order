@@ -204,7 +204,7 @@ function App() {
             <div><span className="eyebrow"><span className="eyebrow-line"/> INVESTIGATION FILE / {selectedCase.id}</span><h2>{selectedCase.title}</h2></div>
             <button className="modal-close" onClick={() => setInvestigationOpen(false)}>×</button>
           </header>
-          {investigationLoading ? <p className="investigation-empty">RETRIEVING CASE EVIDENCE…</p> : investigation ? <>
+          {investigationLoading ? <p className="investigation-empty">RETRIEVING CASE EVIDENCE…</p> : investigation && analysis ? <>
             <p className="investigation-summary">{selectedCase.summary}</p>
             <div className="investigation-columns">
               <section className="investigation-block"><h3>EVENT TIMELINE <small>{investigation.events.length} EVENTS</small></h3>
