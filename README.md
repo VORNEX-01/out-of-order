@@ -105,3 +105,42 @@ The repository is being built incrementally. Features will be documented as they
 ---
  
 **ساخته‌شده با VORNEX**
+
+
+## Run locally
+
+### 1. Start the API
+
+```bash
+cd backend
+python -m venv .venv
+# Activate the virtual environment, then:
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
+```
+
+The API health endpoint is available at `http://127.0.0.1:8000/api/health/`.
+
+### 2. Start the web app
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Open the local URL printed by Vite (normally `http://localhost:5173`). If the API is unavailable, the archive falls back to clearly illustrative local sample records.
+
+### Repository map
+
+- `frontend/` — React + TypeScript web application.
+- `backend/` — Django REST API, domain models, and demo data command.
+- `backend/core/management/commands/seed_demo.py` — reproducible illustrative incident records.
+- `docs/PROJECT_GUIDE_FA.md` — Persian product and engineering guide.
+- `.github/workflows/quality.yml` — automated build and test checks.
+
