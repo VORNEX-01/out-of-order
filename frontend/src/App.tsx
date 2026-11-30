@@ -10,6 +10,7 @@ import {
 type CaseAnalysis = {
   summary: { evidence_count: number; event_count: number; relationship_count: number; hypothesis_count: number; method: string };
   graph: { nodes: Array<{id:string; reference:string; kind:string; source:string; identifiers:string[]}>; edges: Array<{source:string; target:string; reason:string; strength:number; shared_identifiers:string[]; time_delta_seconds:number}> };
+  hypotheses: Array<{id:string; title:string; explanation:string; is_primary:boolean; supporting_evidence:number; contradicting_evidence:number; confidence:number}>;
 };
 
 type InvestigationDetail = { evidence: Array<{id:string; reference:string; kind:string; source:string; occurred_at:string; description:string}>; events: Array<{id:string; occurred_at:string; service:string; event_type:string; title:string; detail:string}>; hypotheses: Array<{id:string; title:string; explanation:string; confidence:string; is_primary:boolean}>; };
@@ -224,8 +225,8 @@ function App() {
               {analysis.graph.edges.length===0 && <p>No evidence relationships detected by the current rules.</p>}
             </section>}
             <section className="investigation-block hypothesis-block"><h3>WORKING HYPOTHESES</h3>
-              {investigation.hypotheses.map((item)=><article className="hypothesis-entry" key={item.id}><b>{item.title}</b><strong>{item.confidence}% CONFIDENCE</strong><p>{item.explanation}</p></article>)}
-              {investigation.hypotheses.length===0 && <p>No hypotheses recorded.</p>}
+              {analysis.hypotheses.map((item)=><article className="hypothesis-entry" key={item.id}><b>{item.title}</b><strong>{item.confidence}% CONFIDENCE</strong><p>{item.explanation} · {item.supporting_evidence} SUPPORT / {item.contradicting_evidence} CONTRADICT</p></article>)}
+              {analysis.hypotheses.length===0 && <p>No hypotheses recorded.</p>}
             </section>
           </> : <p className="investigation-empty">Detailed records are unavailable. Start the Django API and try again.</p>}
           <footer className="modal-foot">ILLUSTRATIVE INVESTIGATION DATA <span>BUILT WITH VORNEX</span></footer>
