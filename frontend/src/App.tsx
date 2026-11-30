@@ -1,245 +1,52 @@
 import { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  Activity, ArrowUpRight, ArrowUpRightFromSquare,
-  Archive, AudioWaveform, ChevronDown, CircleDot,
-  Clock3, FileSearch, Fingerprint, Layers3,
-  Search, SlidersHorizontal, Workflow,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowDown, ArrowUpRight, Search, Clock3, FileText, Network, Fingerprint, Crosshair, ChevronRight } from "lucide-react";
 
-type CaseAnalysis = {
-  summary: { evidence_count: number; event_count: number; relationship_count: number; hypothesis_count: number; method: string };
-  graph: { nodes: Array<{id:string; reference:string; kind:string; source:string; identifiers:string[]}>; edges: Array<{source:string; target:string; reason:string; strength:number; shared_identifiers:string[]; time_delta_seconds:number}> };
-  hypotheses: Array<{id:string; title:string; explanation:string; is_primary:boolean; supporting_evidence:number; contradicting_evidence:number; confidence:number}>;
-  findings: {status:string; root_cause_candidate:string|null; confidence:number; confidence_band:string; supporting_evidence:number; contradicting_evidence:number; basis:string};
-};
-
-type InvestigationDetail = { evidence: Array<{id:string; reference:string; kind:string; source:string; occurred_at:string; description:string}>; events: Array<{id:string; occurred_at:string; service:string; event_type:string; title:string; detail:string}>; hypotheses: Array<{id:string; title:string; explanation:string; confidence:string; is_primary:boolean}>; };
-
-type CaseItem = {
-  uuid?: string;
-  id: string; title: string; category: string; severity: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
-  status: "IN REVIEW" | "NEW" | "RESOLVED"; date: string; time: string;
-  impact: string; summary: string; signals: number; accent: string;
-};
-
-const demoCases: CaseItem[] = [
-  { id: "INC-0248", title: "The duplicate charge", category: "PAYMENT INTEGRITY", severity: "CRITICAL", status: "IN REVIEW", date: "NOV 28, 2026", time: "14:32:08 UTC", impact: "$18,420", summary: "A retry loop appears to have crossed the payment boundary. 34 customers report duplicate captures.", signals: 128, accent: "coral" },
-  { id: "INC-0247", title: "Inventory afterimage", category: "DATA CONSISTENCY", severity: "HIGH", status: "IN REVIEW", date: "NOV 27, 2026", time: "09:16:42 UTC", impact: "612 units", summary: "Warehouse counts diverge from the order ledger after a delayed synchronization window.", signals: 86, accent: "olive" },
-  { id: "INC-0246", title: "A quiet disappearance", category: "ORDER LIFECYCLE", severity: "HIGH", status: "NEW", date: "NOV 26, 2026", time: "22:04:19 UTC", impact: "19 orders", summary: "Successful payment events have no corresponding order records in the primary service.", signals: 64, accent: "blue" },
-  { id: "INC-0245", title: "The eleven-minute gap", category: "SERVICE DEGRADATION", severity: "MEDIUM", status: "RESOLVED", date: "NOV 24, 2026", time: "11:51:03 UTC", impact: "11m 42s", summary: "A queue consumer stopped acknowledging messages while upstream health checks stayed green.", signals: 43, accent: "paper" },
+type Evidence={id:string;reference:string;kind:string;source:string;occurred_at:string;description:string};
+type Event={id:string;occurred_at:string;service:string;event_type:string;title:string;detail:string};
+type Analysis={summary:{relationship_count:number;method:string};graph:{nodes:Array<{id:string;reference:string}>;edges:Array<{source:string;target:string;reason:string;strength:number;shared_identifiers:string[]}>};hypotheses:Array<{id:string;title:string;explanation:string;is_primary:boolean;supporting_evidence:number;contradicting_evidence:number;confidence:number}>;findings:{root_cause_candidate:string|null;confidence:number;confidence_band:string;supporting_evidence:number;contradicting_evidence:number;basis:string}};
+type CaseItem={uuid?:string;id:string;title:string;category:string;severity:"CRITICAL"|"HIGH"|"MEDIUM"|"LOW";status:"IN REVIEW"|"NEW"|"RESOLVED";date:string;time:string;impact:string;summary:string;signals:number};
+type Detail={evidence:Evidence[];events:Event[]};
+const demo:CaseItem[]=[
+{id:"INC-0248",title:"The duplicate charge",category:"PAYMENT INTEGRITY",severity:"CRITICAL",status:"IN REVIEW",date:"NOV 28, 2026",time:"14:32:08 UTC",impact:"$18,420",summary:"A retry loop appears to have crossed the payment boundary. 34 customers report duplicate captures.",signals:128},
+{id:"INC-0247",title:"Inventory afterimage",category:"DATA CONSISTENCY",severity:"HIGH",status:"IN REVIEW",date:"NOV 27, 2026",time:"09:16:42 UTC",impact:"612 units",summary:"Warehouse counts diverge from the order ledger after a delayed synchronization window.",signals:86},
+{id:"INC-0246",title:"A quiet disappearance",category:"ORDER LIFECYCLE",severity:"HIGH",status:"NEW",date:"NOV 26, 2026",time:"22:04:19 UTC",impact:"19 orders",summary:"Successful payment events have no corresponding order records in the primary service.",signals:64},
+{id:"INC-0245",title:"The eleven-minute gap",category:"SERVICE DEGRADATION",severity:"MEDIUM",status:"RESOLVED",date:"NOV 24, 2026",time:"11:51:03 UTC",impact:"11m 42s",summary:"A queue consumer stopped acknowledging messages while upstream health checks stayed green.",signals:43}
 ];
-
-const filters = ["ALL CASES", "IN REVIEW", "NEW", "RESOLVED"] as const;
-
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
-
-function App() {
-  const [caseItems, setCaseItems] = useState<CaseItem[]>(demoCases);
-  const [activeFilter, setActiveFilter] = useState<(typeof filters)[number]>("ALL CASES");
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState("INC-0248");
-  const [showFilters, setShowFilters] = useState(false);
-  const [investigationOpen, setInvestigationOpen] = useState(false);
-  const [investigationLoading, setInvestigationLoading] = useState(false);
-  const [investigation, setInvestigation] = useState<InvestigationDetail | null>(null);
-  const [analysis, setAnalysis] = useState<CaseAnalysis | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${API_BASE}/cases/?page_size=50`, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Case archive API unavailable");
-        return response.json();
-      })
-      .then((payload: { results?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>) => {
-        const records = Array.isArray(payload) ? payload : payload.results ?? [];
-        const mapped = records.map((record): CaseItem => {
-          const detected = new Date(String(record.detected_at));
-          const status = String(record.status || "new").replace("_", " ").toUpperCase() as CaseItem["status"];
-          return {
-            uuid: String(record.id),
-            id: String(record.reference),
-            title: String(record.title),
-            category: String(record.category),
-            severity: String(record.severity || "medium").toUpperCase() as CaseItem["severity"],
-            status,
-            date: detected.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric", timeZone: "UTC" }).toUpperCase(),
-            time: detected.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" }) + " UTC",
-            impact: String(record.impact_label || "Under review"),
-            summary: String(record.summary),
-            signals: Number(record.evidence_count || 0),
-            accent: "coral",
-          };
-        });
-        if (mapped.length) {
-          setCaseItems(mapped);
-          setSelected(mapped[0].id);
-        }
-      })
-      .catch(() => {
-        // Keep the clearly illustrative local archive available when the API is offline.
-      });
-    return () => controller.abort();
-  }, []);
-
-  const visibleCases = useMemo(() => caseItems.filter((item) => {
-    const matchesFilter = activeFilter === "ALL CASES" || item.status === activeFilter;
-    const haystack = [item.id, item.title, item.category, item.summary].join(" ").toLowerCase();
-    return matchesFilter && haystack.includes(query.toLowerCase());
-  }), [caseItems, activeFilter, query]);
-
-  const selectedCase = caseItems.find((item) => item.id === selected) ?? demoCases[0];
-
-  const openCase = async () => {
-    setInvestigationOpen(true);
-    setInvestigation(null);
-    setAnalysis(null);
-    if (!selectedCase.uuid) return;
-    setInvestigationLoading(true);
-    try {
-      const [detailResponse, analysisResponse] = await Promise.all([
-        fetch(API_BASE + "/cases/" + selectedCase.uuid + "/"),
-        fetch(API_BASE + "/cases/" + selectedCase.uuid + "/analysis/"),
-      ]);
-      if (!detailResponse.ok || !analysisResponse.ok) throw new Error("Case analysis unavailable");
-      const [detailData, analysisData] = await Promise.all([detailResponse.json(), analysisResponse.json()]);
-      setInvestigation(detailData as InvestigationDetail);
-      setAnalysis(analysisData as CaseAnalysis);
-    } catch { setInvestigation(null); setAnalysis(null); }
-    finally { setInvestigationLoading(false); }
-  };
-
-  return (
-    <main className="app-shell">
-      <aside className="sidebar">
-        <a className="brand" href="#" aria-label="Out of Order home">
-          <span className="brand-mark"><span /></span>
-          <span className="brand-name">OUT OF <b>ORDER</b><small>INCIDENT INTELLIGENCE</small></span>
-        </a>
-        <div className="side-label">WORKSPACE</div>
-        <nav className="nav-list">
-          <a className="nav-item active" href="#archive"><Archive size={16}/><span>Case archive</span><span className="nav-count">04</span></a>
-          <a className="nav-item muted" href="#signals"><Activity size={16}/><span>Live signals</span><span className="live-dot"/></a>
-          <a className="nav-item muted" href="#methods"><Workflow size={16}/><span>Method library</span></a>
-        </nav>
-        <div className="side-rule"/>
-        <div className="side-label">YOUR DESK</div>
-        <div className="desk-card">
-          <div className="desk-icon"><Fingerprint size={17}/></div>
-          <div><b>Field analyst</b><small>Independent access</small></div>
-          <span className="online-dot"/>
-        </div>
-        <div className="sidebar-bottom">
-          <div className="system-status"><span className="status-pulse"/> ALL SYSTEMS NOMINAL</div>
-          <div className="sidebar-foot"><span>VORNEX LABS</span><span>EDITION 001 / 2026</span></div>
-        </div>
-      </aside>
-
-      <section className="main-panel" id="archive">
-        <header className="topbar">
-          <div className="breadcrumb">FIELD DESK <span>/</span> <b>CASE ARCHIVE</b></div>
-          <div className="top-actions"><span className="utc-clock"><span className="live-dot"/> ARCHIVE SYNCED</span><button className="avatar">M<span className="avatar-dot"/></button></div>
-        </header>
-
-        <div className="content-wrap">
-          <section className="intro">
-            <div className="eyebrow"><span className="eyebrow-line"/> INVESTIGATION UNIT <span className="eyebrow-index">NO. 001 — GLOBAL</span></div>
-            <div className="intro-row">
-              <div><h1>Nothing happens<br/><em>without a trace.</em></h1><p className="intro-copy">A record of things that went wrong.<br/>And the evidence left behind.</p></div>
-              <div className="archive-stamp"><span>THE</span><b>O/O</b><span>RECORDS OFFICE<br/>EST. 2026</span></div>
-            </div>
-          </section>
-
-          <section className="metrics" aria-label="Archive overview">
-            <div className="metric"><span className="metric-label">OPEN INVESTIGATIONS <CircleDot size={13}/></span><strong>{String(caseItems.filter((item) => item.status !== "RESOLVED").length).padStart(2, "0")}</strong><small><span className="metric-up"><ArrowUpRight size={12}/> 1</span> since yesterday</small></div>
-            <div className="metric"><span className="metric-label">EVIDENCE INDEXED <Layers3 size={13}/></span><strong>{caseItems.reduce((total, item) => total + item.signals, 0).toLocaleString("en-US")}</strong><small>Across all active cases</small></div>
-            <div className="metric"><span className="metric-label">EST. OPERATIONAL IMPACT <Activity size={13}/></span><strong>{caseItems.find((item) => item.severity === "CRITICAL")?.impact ?? "—"}</strong><small>Highest active exposure</small></div>
-            <div className="metric metric-note"><span className="metric-label">FIELD NOTE <AudioWaveform size={13}/></span><p>“The first explanation<br/>is rarely the right one.”</p><small>INVESTIGATION PRINCIPLE / 01</small></div>
-          </section>
-
-          <section className="archive-section">
-            <div className="section-heading">
-              <div><div className="eyebrow"><span className="eyebrow-line"/> THE RECORDS</div><h2>Case archive <span>({String(visibleCases.length).padStart(2,"0")})</span></h2></div>
-              <div className="archive-tools">
-                <label className="search-box"><Search size={15}/><input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="Find a case..." /><kbd>⌘ K</kbd></label>
-                <button className={showFilters ? "tool-button selected" : "tool-button"} onClick={()=>setShowFilters(!showFilters)}><SlidersHorizontal size={15}/> <span>Filter</span><ChevronDown size={13}/></button>
-              </div>
-            </div>
-            <AnimatePresence>
-              {showFilters && <motion.div className="filter-row" initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}}>
-                {filters.map((filter)=><button key={filter} onClick={()=>setActiveFilter(filter)} className={activeFilter===filter?"filter-chip active":"filter-chip"}>{filter}</button>)}
-              </motion.div>}
-            </AnimatePresence>
-            <div className="case-layout">
-              <div className="case-list">
-                <div className="list-head"><span>REFERENCE / SUBJECT</span><span>SEVERITY</span><span>STATE</span></div>
-                {visibleCases.map((item,index)=><motion.button layout key={item.id} className={selected===item.id?"case-row selected":"case-row"} onClick={()=>setSelected(item.id)} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:index*.045}}>
-                  <span className="case-main"><span className="case-id">{item.id}</span><b>{item.title}</b><small>{item.category}</small></span>
-                  <span className={"severity "+item.severity.toLowerCase()}><i/>{item.severity}</span>
-                  <span className={"case-state "+item.status.toLowerCase().replace(" ","-")}>{item.status}</span>
-                </motion.button>)}
-                {visibleCases.length===0&&<div className="empty-state"><FileSearch size={22}/><b>No matching records</b><span>Try another search or filter.</span></div>}
-                <div className="list-foot"><span>SHOWING {String(visibleCases.length).padStart(2,"0")} OF 04 RECORDS</span><span>ARCHIVE / VOL. 01</span></div>
-              </div>
-              <AnimatePresence mode="wait">
-                <motion.aside key={selectedCase.id} className="case-detail" initial={{opacity:0,x:12}} animate={{opacity:1,x:0}} exit={{opacity:0,x:-8}} transition={{duration:.2}}>
-                  <div className="detail-top"><span>SELECTED FILE <b>↗</b></span><span className="file-corner">O/O</span></div>
-                  <div className="detail-id">{selectedCase.id} <span>·</span> {selectedCase.date}</div>
-                  <h3>{selectedCase.title}</h3>
-                  <p className="detail-summary">{selectedCase.summary}</p>
-                  <div className="detail-rule"/>
-                  <div className="detail-facts"><div><span>FIRST DETECTED</span><b><Clock3 size={13}/>{selectedCase.time}</b></div><div><span>ESTIMATED IMPACT</span><b>{selectedCase.impact}</b></div><div><span>LINKED SIGNALS</span><b><Activity size={13}/>{selectedCase.signals} records</b></div></div>
-                  <div className="detail-bottom"><span className={"severity "+selectedCase.severity.toLowerCase()}><i/>{selectedCase.severity} PRIORITY</span><button className="open-case" onClick={()=>void openCase()}>OPEN CASE FILE <ArrowUpRightFromSquare size={14}/></button></div>
-                </motion.aside>
-              </AnimatePresence>
-            </div>
-          </section>
-          <footer className="page-footer"><span>OUT OF ORDER <b>—</b> AN INVESTIGATION INTO THE UNEXPECTED.</span><span>ALL CASE DATA IS ILLUSTRATIVE <b>·</b> BUILT WITH VORNEX</span></footer>
-        </div>
-      </section>
-
-      {investigationOpen && <div className="investigation-overlay" onClick={() => setInvestigationOpen(false)}>
-        <section className="investigation-modal" onClick={(event) => event.stopPropagation()}>
-          <header className="investigation-modal-head">
-            <div><span className="eyebrow"><span className="eyebrow-line"/> INVESTIGATION FILE / {selectedCase.id}</span><h2>{selectedCase.title}</h2></div>
-            <button className="modal-close" onClick={() => setInvestigationOpen(false)}>×</button>
-          </header>
-          {investigationLoading ? <p className="investigation-empty">RETRIEVING CASE EVIDENCE…</p> : investigation && analysis ? <>
-            <p className="investigation-summary">{selectedCase.summary}</p>
-            <div className="investigation-columns">
-              <section className="investigation-block"><h3>EVENT TIMELINE <small>{investigation.events.length} EVENTS</small></h3>
-                {investigation.events.map((event) => <article className="timeline-entry" key={event.id}><time>{new Date(event.occurred_at).toLocaleTimeString("en-GB",{timeZone:"UTC"})} UTC</time><b>{event.title}</b><small>{event.service} / {event.event_type.toUpperCase()}</small></article>)}
-              </section>
-              <section className="investigation-block"><h3>EVIDENCE DESK <small>{investigation.evidence.length} RECORDS</small></h3>
-                {investigation.evidence.map((item) => <article className="evidence-entry" key={item.id}><b>{item.reference} · {item.kind.toUpperCase()}</b><small>{item.source}</small><p>{item.description}</p></article>)}
-              </section>
-            </div>
-            {analysis && <section className="investigation-block graph-block"><h3>CONNECTION MAP <small>{analysis.summary.relationship_count} RELATIONSHIPS · RULE-BASED</small></h3>
-              {analysis.graph.edges.map((edge, index) => <article className="graph-edge" key={edge.source + edge.target + index}>
-                <b>{analysis.graph.nodes.find((node) => node.id === edge.source)?.reference ?? "UNKNOWN"}</b>
-                <span>↔</span>
-                <b>{analysis.graph.nodes.find((node) => node.id === edge.target)?.reference ?? "UNKNOWN"}</b>
-                <small>{edge.reason.replaceAll("_", " ").toUpperCase()} · {Math.round(edge.strength * 100)}% LINK STRENGTH</small>
-                {edge.shared_identifiers.length > 0 && <em>{edge.shared_identifiers.join(", ")}</em>}
-              </article>)}
-              {analysis.graph.edges.length===0 && <p>No evidence relationships detected by the current rules.</p>}
-            </section>}
-            <section className="investigation-block findings-block"><h3>FINAL FINDINGS <small>PRELIMINARY ASSESSMENT</small></h3>
-              <div className="finding-main"><b>{analysis.findings.root_cause_candidate ?? "No root-cause candidate yet"}</b><strong>{analysis.findings.confidence}%</strong></div>
-              <p>{analysis.findings.confidence_band.toUpperCase()} CONFIDENCE · {analysis.findings.supporting_evidence} SUPPORTING / {analysis.findings.contradicting_evidence} CONTRADICTING RECORDS</p>
-              <small>{analysis.findings.basis}</small>
-            </section>
-            <section className="investigation-block hypothesis-block"><h3>WORKING HYPOTHESES</h3>
-              {analysis.hypotheses.map((item)=><article className="hypothesis-entry" key={item.id}><b>{item.title}</b><strong>{item.confidence}% CONFIDENCE</strong><p>{item.explanation} · {item.supporting_evidence} SUPPORT / {item.contradicting_evidence} CONTRADICT</p></article>)}
-              {analysis.hypotheses.length===0 && <p>No hypotheses recorded.</p>}
-            </section>
-          </> : <p className="investigation-empty">Detailed records are unavailable. Start the Django API and try again.</p>}
-          <footer className="modal-foot">ILLUSTRATIVE INVESTIGATION DATA <span>BUILT WITH VORNEX</span></footer>
-        </section>
-      </div>}
-    </main>
-  );
+const API=(import.meta.env.VITE_API_BASE_URL||"http://127.0.0.1:8010/api").replace(/\/$/,"");
+const timeOf=(s:string)=>new Date(s).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",timeZone:"UTC"});
+function App(){
+ const [cases,setCases]=useState(demo),[selected,setSelected]=useState("INC-0248"),[query,setQuery]=useState(""),[filter,setFilter]=useState("ALL"),[detail,setDetail]=useState<Detail|null>(null),[analysis,setAnalysis]=useState<Analysis|null>(null),[loading,setLoading]=useState(false),[online,setOnline]=useState(false),[allEvidence,setAllEvidence]=useState(false);
+ const active=cases.find(c=>c.id===selected)||cases[0];
+ useEffect(()=>{const ctl=new AbortController();fetch(API+"/cases/?page_size=50",{signal:ctl.signal}).then(r=>{if(!r.ok)throw Error();return r.json()}).then((p:{results?:Array<Record<string,unknown>>}|Array<Record<string,unknown>>)=>{const rows=Array.isArray(p)?p:p.results||[];const mapped=rows.map((r):CaseItem=>{const d=new Date(String(r.detected_at));return{uuid:String(r.id),id:String(r.reference),title:String(r.title),category:String(r.category),severity:String(r.severity||"medium").toUpperCase() as CaseItem["severity"],status:String(r.status||"new").replace("_"," ").toUpperCase() as CaseItem["status"],date:d.toLocaleDateString("en-US",{month:"short",day:"2-digit",year:"numeric",timeZone:"UTC"}).toUpperCase(),time:timeOf(String(r.detected_at))+" UTC",impact:String(r.impact_label||"Under review"),summary:String(r.summary),signals:Number(r.evidence_count||0)}});if(mapped.length){setCases(mapped);setSelected(mapped[0].id);setOnline(true)}}).catch(()=>setOnline(false));return()=>ctl.abort()},[]);
+ useEffect(()=>{const c=cases.find(x=>x.id===selected);if(!c?.uuid){setDetail(null);setAnalysis(null);return}const ctl=new AbortController();setLoading(true);setDetail(null);setAnalysis(null);Promise.all([fetch(API+"/cases/"+c.uuid+"/",{signal:ctl.signal}),fetch(API+"/cases/"+c.uuid+"/analysis/",{signal:ctl.signal})]).then(async([a,b])=>{if(!a.ok||!b.ok)throw Error();const [d,x]=await Promise.all([a.json(),b.json()]);setDetail(d);setAnalysis(x)}).catch(()=>{if(!ctl.signal.aborted){setDetail(null);setAnalysis(null)}}).finally(()=>{if(!ctl.signal.aborted)setLoading(false)});return()=>ctl.abort()},[selected,cases]);
+ const filtered=useMemo(()=>cases.filter(c=>(filter==="ALL"||c.status===filter)&&[c.id,c.title,c.category,c.summary].join(" ").toLowerCase().includes(query.toLowerCase())),[cases,filter,query]);
+ const evidence=detail?.evidence||[],events=detail?.events||[];
+ return <main className="paper">
+  <div className="breaking-bar"><span>O/O — INCIDENT INTELLIGENCE</span><span>FIELD REPORTS / VOL. 001</span><span><i className={online?"live":"offline"}/>{online?"LIVE ARCHIVE":"LOCAL ARCHIVE"}</span></div>
+  <header className="masthead"><a className="wordmark" href="#top">OUT<span>OF</span>ORDER<sup>®</sup></a><div className="masthead-meta"><span>AN INDEPENDENT RECORD OF SYSTEM FAILURE</span><span>EST. MMXXVI / VORNEX LABS</span></div><a className="masthead-link" href="#archive">THE ARCHIVE <ArrowUpRight size={15}/></a></header>
+  <section className="front-page" id="top"><div className="front-kicker"><span>THE INCIDENT REGISTER</span><span>ISSUE 001 · NOVEMBER 2026</span><span>INDEPENDENT INVESTIGATION</span></div>
+   <div className="hero-grid"><div className="hero-copy"><div className="overline"><i/> WHEN SYSTEMS FAIL, THE RECORD REMAINS</div><h1>EVERY FAILURE<br/>LEAVES A <em>TRACE.</em></h1><p className="hero-deck">The truth is rarely in one log, one service, or one explanation. We bring the fragments together — and follow the evidence.</p><a className="scroll-cue" href="#archive">SCROLL TO INVESTIGATE <ArrowDown size={16}/></a></div>
+   <div className="hero-art"><div className="redaction redaction-one"/><div className="redaction redaction-two"/><div className="dossier-card"><div className="dossier-top"><span>CONFIDENTIAL / INTERNAL</span><span>O/O—001</span></div><div className="dossier-number">CASE<br/><b>FILE</b><strong>№ 0248</strong></div><div className="dossier-rule"/><div className="dossier-grid"><span>SUBJECT</span><b>PAYMENT INTEGRITY</b><span>STATUS</span><b>UNDER REVIEW</b><span>PRIORITY</span><b className="red-text">CRITICAL</b></div><div className="dossier-stamp">EVIDENCE<br/>FIRST</div><div className="dossier-bottom">DO NOT ASSUME. VERIFY.</div></div><div className="hero-caption">FIG. 01 — RECONSTRUCTED FROM DISCONNECTED SIGNALS</div></div></div>
+   <div className="front-bottom"><span>NO. 001</span><span>ANALYSIS WITHOUT ASSUMPTION</span><span>SCROLL TO OPEN THE RECORD ↓</span></div>
+  </section>
+  <section className="manifesto"><div className="manifesto-label">01 / THE PRINCIPLE</div><div className="manifesto-content"><p className="manifesto-quote">A symptom is not a cause.<br/><em>A log line is not a story.</em></p><p className="manifesto-note">OUT OF ORDER is an investigation workspace for incidents that refuse to explain themselves. It connects evidence, reconstructs sequences, and makes every conclusion answerable to its source.</p></div></section>
+  <section className="archive" id="archive"><div className="section-topline"><span>02 / CASE REGISTER</span><span>{String(cases.length).padStart(2,"0")} RECORDED INCIDENTS</span></div><div className="archive-heading"><h2>THE OPEN<br/><em>FILES.</em></h2><p>Each record begins with a discrepancy.<br/>The investigation begins where the logs disagree.</p></div>
+   <div className="archive-controls"><label className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="SEARCH THE REGISTER"/></label><div className="filter-tabs">{["ALL","IN REVIEW","NEW","RESOLVED"].map(f=><button key={f} onClick={()=>setFilter(f)} className={filter===f?"active":""}>{f}</button>)}</div></div>
+   <div className="case-register"><div className="register-head"><span>REF / SUBJECT</span><span>CLASSIFICATION</span><span>STATUS</span><span>OPEN</span></div>{filtered.map((c,i)=><motion.button key={c.id} className={"register-row "+(selected===c.id?"current":"")} onClick={()=>{setSelected(c.id);setAllEvidence(false)}} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{duration:.45,delay:i*.05}}><span className="register-subject"><small>{c.id} · {c.date}</small><strong>{c.title}</strong><em>{c.category}</em></span><span className={"classify "+c.severity.toLowerCase()}><i/>{c.severity}</span><span className={"status-word "+c.status.toLowerCase().replace(" ","-")}>{c.status}</span><span className="row-arrow"><ArrowUpRight size={18}/></span></motion.button>)}{!filtered.length&&<div className="no-records">NO RECORDS MATCH THIS QUERY.</div>}</div><div className="register-foot"><span>REGISTER UPDATED ON SELECTION</span><span>ALL TIMES UTC · ILLUSTRATIVE CASE DATA</span></div>
+  </section>
+  <section className="case-study" id="investigation"><div className="section-topline"><span>03 / ACTIVE INVESTIGATION</span><span>SELECTED DOSSIER ↘</span></div><div className="case-study-head"><div><div className="case-ref">{active.id} <span>/{active.category}</span></div><h2>{active.title}<sup>†</sup></h2><p>{active.summary}</p></div><div className="case-seal"><span>CASE</span><b>{active.id.slice(-4)}</b><span>{active.severity} PRIORITY</span></div></div>
+   <div className="case-facts"><div><small>FIRST DETECTED</small><b><Clock3 size={14}/>{active.time}</b></div><div><small>ESTIMATED IMPACT</small><b>{active.impact}</b></div><div><small>LINKED SIGNALS</small><b>{active.signals} RECORDS</b></div><div><small>CASE STATUS</small><b className="red-text">{active.status}</b></div></div>
+   <div className="investigation-grid"><div className="timeline-panel"><div className="panel-title"><span><Clock3 size={15}/> THE SEQUENCE</span><small>{events.length} EVENTS</small></div>{loading?<div className="loading-line">RECONSTRUCTING EVENT SEQUENCE...</div>:events.length?<div className="timeline">{events.map((e,i)=><motion.article key={e.id} className="event-row" initial={{opacity:0,x:-12}} whileInView={{opacity:1,x:0}} viewport={{once:true}} transition={{delay:i*.08}}><time>{timeOf(e.occurred_at)}</time><i className="event-marker"/><div><b>{e.title}</b><small>{e.service} / {e.event_type.toUpperCase()}</small><p>{e.detail}</p></div></motion.article>)}</div>:<div className="loading-line">EVENT DATA NOT AVAILABLE FOR THIS RECORD.</div>}</div>
+    <div className="evidence-panel"><div className="panel-title"><span><FileText size={15}/> EVIDENCE INDEX</span><small>{evidence.length} RECORDS</small></div>{loading?<div className="loading-line">INDEXING SOURCE MATERIAL...</div>:(allEvidence?evidence:evidence.slice(0,4)).map((e,i)=><article className="evidence-row" key={e.id}><div className="evidence-index">{String(i+1).padStart(2,"0")}</div><div><b>{e.reference}</b><small>{e.kind.toUpperCase()} / {e.source}</small><p>{e.description}</p></div></article>)}{!loading&&!evidence.length&&<div className="loading-line">NO EVIDENCE RECORDS AVAILABLE.</div>}{evidence.length>4&&<button className="show-evidence" onClick={()=>setAllEvidence(v=>!v)}>{allEvidence?"COLLAPSE INDEX":"SHOW ALL "+evidence.length+" RECORDS"} <ChevronRight size={13}/></button>}</div>
+   </div>
+   <div className="analysis-section"><div className="analysis-heading"><span>04 / CORRELATION & FINDINGS</span><span className="method-note">{analysis?.summary.method?.replaceAll("_"," ")||"EXPLAINABLE RULE-BASED ANALYSIS"}</span></div><div className="analysis-grid">
+    <div className="connection-panel"><div className="panel-title"><span><Network size={15}/> CONNECTIONS</span><small>{analysis?.summary.relationship_count??"—"} LINKS</small></div>{analysis?.graph.edges.length?analysis.graph.edges.map((edge,i)=><div className="connection-row" key={edge.source+edge.target+i}><div><b>{analysis.graph.nodes.find(n=>n.id===edge.source)?.reference??"UNKNOWN"}</b><span>↔</span><b>{analysis.graph.nodes.find(n=>n.id===edge.target)?.reference??"UNKNOWN"}</b></div><small>{edge.reason.replaceAll("_"," ").toUpperCase()} · {Math.round(edge.strength*100)}% LINK STRENGTH</small>{edge.shared_identifiers.length>0&&<em>SHARED: {edge.shared_identifiers.join(" / ")}</em>}</div>):<p className="empty-analysis">Correlation data will appear when analysis is available.</p>}</div>
+    <div className="finding-panel"><div className="panel-title"><span><Crosshair size={15}/> PRELIMINARY FINDING</span><small>{analysis?.findings.confidence_band?.toUpperCase()??"PENDING"}</small></div><div className="finding-score"><strong>{analysis?analysis.findings.confidence+"%":"—"}</strong><span>CONFIDENCE<br/>NOT CERTAINTY</span></div><h3>{analysis?.findings.root_cause_candidate??"No supported root-cause candidate yet"}</h3><p>{analysis?analysis.findings.supporting_evidence+" supporting records · "+analysis.findings.contradicting_evidence+" contradicting records":"A finding requires linked evidence and a recorded hypothesis."}</p>{analysis&&<small className="finding-basis">{analysis.findings.basis}</small>}</div>
+   </div><div className="hypothesis-register"><div className="panel-title"><span><Fingerprint size={15}/> WORKING HYPOTHESES</span><small>{analysis?.hypotheses.length??0} RECORDED</small></div>{analysis?.hypotheses.length?analysis.hypotheses.map(h=><article className="hypothesis-row" key={h.id}><div><span>{h.is_primary?"LEAD HYPOTHESIS":"ALTERNATE HYPOTHESIS"}</span><b>{h.title}</b><p>{h.explanation}</p></div><div className="hypothesis-counts"><strong>{h.confidence}%</strong><small>CONFIDENCE</small><small className="support">+{h.supporting_evidence} SUPPORT</small><small className="contradict">−{h.contradicting_evidence} CONTRADICT</small></div></article>):<p className="empty-analysis">No hypotheses have been recorded for this case.</p>}</div></div>
+   <div className="caution-note"><b>† INVESTIGATIVE CAUTION</b><span>Findings are provisional and limited to the evidence currently indexed. Correlation does not establish causation. Every conclusion remains subject to review.</span></div>
+  </section>
+  <section className="closing"><div className="closing-mark">O/O</div><p>THE RECORD IS NEVER<br/>THE WHOLE STORY.</p><span>IT IS WHERE THE INVESTIGATION STARTS.</span></section><footer className="site-footer"><span>OUT OF ORDER® / INCIDENT INTELLIGENCE</span><span>BUILT WITH VORNEX</span><span>EDITION 001 — 2026</span></footer>
+ </main>
 }
-
 export default App;
