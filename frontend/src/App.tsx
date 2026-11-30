@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, ArrowUpRightFromSquare,
-  Archive, ArrowRight, AudioWaveform, ChevronDown, CircleDot,
-  Clock3, Command, FileSearch, Filter, Fingerprint, Layers3,
-  Search, ShieldAlert, SlidersHorizontal, Sparkles, Workflow,
+  Activity, ArrowUpRight, ArrowUpRightFromSquare,
+  Archive, AudioWaveform, ChevronDown, CircleDot,
+  Clock3, FileSearch, Fingerprint, Layers3,
+  Search, SlidersHorizontal, Workflow,
 } from "lucide-react";
 
 type CaseItem = {
