@@ -107,3 +107,40 @@ class WorkflowApiTests(APITestCase):
         response = self.client.post("/api/auth/logout/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.get("/api/auth/me/").status_code, 401)
+
+    def test_case_creation_is_non_demo_and_audited(self):
+        self.authenticate()
+        response = self.client.post("/api/cases/manage/", {
+            "reference": "INC-WRITE-03", "title": "New incident",
+            "category": "Platform", "summary": "New case summary.",
+            "severity": "medium", "status": "new",
+            "detected_at": "2026-11-30T12:00:00Z", "impact_label": "3 services",
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        created = IncidentCase.objects.get(reference="INC-WRITE-03")
+        self.assertFalse(created.is_demo)
+        self.assertTrue(AuditEntry.objects.filter(case=created, action="case.created").exists())
+
+    def test_private_notes_are_only_visible_to_their_author(self):
+        self.authenticate()
+        AnalystNote.objects.create(case=self.case, author=self.user, body="private detail", visibility="private")
+        AnalystNote.objects.create(case=self.case, author=self.user, body="team update", visibility="team")
+        other = get_user_model().objects.create_user(username="analyst-two", password="StrongPass123!")
+        analysts = Group.objects.get(name="Analysts")
+        other.groups.add(analysts)
+        token = self.client.post("/api/auth/token/", {"username": "analyst-two", "password": "StrongPass123!"}, format="json").data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
+        response = self.client.get(f"/api/cases/{self.case.pk}/notes/")
+        bodies = [row["body"] for row in response.data["results"]]
+        self.assertEqual(bodies, ["team update"])
+
+    def test_only_one_primary_hypothesis_remains_per_case(self):
+        self.authenticate()
+        previous = Hypothesis.objects.create(case=self.case, title="Old candidate", is_primary=True)
+        response = self.client.post(f"/api/cases/{self.case.pk}/hypotheses/", {
+            "title": "New candidate", "explanation": "Updated evidence supports this.", "is_primary": True
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        previous.refresh_from_db()
+        self.assertFalse(previous.is_primary)
+        self.assertEqual(Hypothesis.objects.filter(case=self.case, is_primary=True).count(), 1)
