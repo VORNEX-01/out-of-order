@@ -147,21 +147,21 @@ function App(){
 
     {page==="notes"&&<NotesPage active={active} notes={notes} canRead={!!token&&role!=="viewer"} onSignIn={()=>setLoginOpen(true)} onChangeCase={()=>navigate("cases")}/>}
     {page==="activity"&&<section className="page-content">
-     <div className="page-heading"><div><div className="eyebrow">RECORDS / 05</div><h1>Activity log<span>.</span></h1><p>A chronological record of analyst actions affecting the selected case.</p></div><div className="heading-stamp">AUDIT<br/>TRAIL</div></div>
-     {!token||role==="viewer"?<div className="access-notice"><ShieldAlert size={22}/><div><b>ANALYST AUTHENTICATION REQUIRED</b><span>Sign in with an analyst or administrator account to view the protected audit trail.</span></div><button onClick={()=>setLoginOpen(true)}>SIGN IN ↗</button></div>:<section className="surface-panel activity-panel"><PanelHead index="05" title={"AUDIT ENTRIES / "+(active?.id||"—")}/>
+     <div className="page-heading"><div><div className="eyebrow">RECORDS / 06</div><h1>Activity log<span>.</span></h1><p>A chronological record of analyst actions affecting the selected case.</p></div><div className="heading-stamp">AUDIT<br/>TRAIL</div></div>
+     {!token||role==="viewer"?<div className="access-notice"><ShieldAlert size={22}/><div><b>ANALYST AUTHENTICATION REQUIRED</b><span>Sign in with an analyst or administrator account to view the protected audit trail.</span></div><button onClick={()=>setLoginOpen(true)}>SIGN IN ↗</button></div>:<section className="surface-panel activity-panel"><PanelHead index="06" title={"AUDIT ENTRIES / "+(active?.id||"—")}/>
       {auditError&&<p className="form-error">{auditError}</p>}{audit.length?audit.map(row=><div className="audit-row" key={row.id}><span className="audit-time">{new Date(row.created_at).toLocaleString()}</span><b>{row.action.replaceAll("."," / ").toUpperCase()}</b><span>{row.target_type} · {row.target_id.slice(0,8)}</span><small>BY {row.actor}</small></div>):<div className="empty-state">NO RECORDED ACTIONS FOR THIS CASE.</div>}
      </section>}
     </section>}
 
     {page==="reports"&&<section className="page-content">
-     <div className="page-heading"><div><div className="eyebrow">RECORDS / 06</div><h1>Reports & findings<span>.</span></h1><p>A concise intelligence summary generated from the currently indexed incident records.</p></div><div className="heading-stamp">FIELD<br/>SUMMARY</div></div>
+     <div className="page-heading"><div><div className="eyebrow">RECORDS / 07</div><h1>Reports & findings<span>.</span></h1><p>A concise intelligence summary generated from the currently indexed incident records.</p></div><div className="heading-stamp">FIELD<br/>SUMMARY</div></div>
      <div className="report-cover"><div className="report-export-actions"><button onClick={()=>downloadCaseReport("md",active,detail,analysis)}>EXPORT MARKDOWN ↓</button><button onClick={()=>downloadCaseReport("json",active,detail,analysis)}>EXPORT JSON ↓</button></div><div className="report-cover-top"><span>OUT OF ORDER / INVESTIGATION REPORT</span><span>O/O — {active?.id||"0000"}</span></div><div className="report-title">THE INCIDENT<br/><em>RECORD.</em></div><div className="report-cover-meta"><span>SUBJECT<b>{active?.title||"No case selected"}</b></span><span>CLASSIFICATION<b>{active?.severity||"—"}</b></span><span>STATUS<b>{active?.status||"—"}</b></span></div></div>
      <div className="report-grid"><div className="surface-panel"><PanelHead index="01" title="CASE SUMMARY"/><p>{active?.summary||"Select a case to generate a report summary."}</p></div><div className="surface-panel"><PanelHead index="02" title="CURRENT FINDING"/><p>{analysis?.findings.root_cause_candidate||"No root-cause candidate is currently available."}</p><strong className="report-confidence">{analysis?analysis.findings.confidence+"% CONFIDENCE":"—"}</strong></div></div>
      <div className="report-footnote">PRELIMINARY OUTPUT / GENERATED FROM THE CURRENT LOCAL DATASET / HUMAN REVIEW REQUIRED</div>
     </section>}
 
     {page==="settings"&&<section className="page-content">
-     <div className="page-heading"><div><div className="eyebrow">SYSTEM / 07</div><h1>Workspace settings<span>.</span></h1><p>Session and environment information for this investigation workspace.</p></div><div className="heading-stamp">SYSTEM<br/>CONTROL</div></div>
+     <div className="page-heading"><div><div className="eyebrow">SYSTEM / 08</div><h1>Workspace settings<span>.</span></h1><p>Session and environment information for this investigation workspace.</p></div><div className="heading-stamp">SYSTEM<br/>CONTROL</div></div>
      <div className="settings-list">
       <Setting label="WORKSPACE NAME" value="OUT OF ORDER / INCIDENT INTELLIGENCE"/>
       <Setting label="APPLICATION VERSION" value="0.2.0 / DEVELOPMENT"/>
