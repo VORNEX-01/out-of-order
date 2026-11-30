@@ -71,6 +71,31 @@ def analyze_case(case):
             "confidence": confidence,
         })
 
+    ranked_hypotheses = sorted(hypotheses, key=lambda item: item["confidence"], reverse=True)
+    leading = ranked_hypotheses[0] if ranked_hypotheses else None
+    if leading:
+        confidence = leading["confidence"]
+        confidence_band = "strong" if confidence >= 80 else "moderate" if confidence >= 60 else "limited"
+        findings = {
+            "status": "preliminary",
+            "root_cause_candidate": leading["title"],
+            "confidence": confidence,
+            "confidence_band": confidence_band,
+            "supporting_evidence": leading["supporting_evidence"],
+            "contradicting_evidence": leading["contradicting_evidence"],
+            "basis": "supporting evidence divided by all linked supporting and contradicting evidence",
+        }
+    else:
+        findings = {
+            "status": "insufficient_evidence",
+            "root_cause_candidate": None,
+            "confidence": 0,
+            "confidence_band": "unrated",
+            "supporting_evidence": 0,
+            "contradicting_evidence": 0,
+            "basis": "No hypothesis has been linked to evidence.",
+        }
+
     timeline = [{
         "id": str(event.id),
         "occurred_at": event.occurred_at.isoformat(),
@@ -87,6 +112,7 @@ def analyze_case(case):
         "timeline": timeline,
         "graph": {"nodes": nodes, "edges": edges},
         "hypotheses": hypotheses,
+        "findings": findings,
         "summary": {
             "evidence_count": len(nodes),
             "event_count": len(timeline),
