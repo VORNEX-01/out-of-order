@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, ArrowUpRight, AudioLines, ChevronRight, Crosshair, Download, FileSearch, Menu, Network, Search, ShieldAlert, X } from "lucide-react";
 import { useCaseWorkspace } from "./hooks/useCaseWorkspace";
@@ -46,7 +46,7 @@ function App(){
      <motion.div className="hero-footnote" variants={reveal}><span>01 / INCIDENT INTELLIGENCE</span><span>A CASE RECORD, NOT A LIVE ALERT FEED.</span></motion.div>
     </motion.div>
     <motion.div className="hero-art" initial={{opacity:0,scale:.94,rotate:1.5}} animate={{opacity:1,scale:1,rotate:0}} transition={{duration:1.1,ease:[.22,1,.36,1]}}>
-     <div className="art-topline"><span>EXHIBIT A — SIGNAL COLLISION</span><span>FIG. 001</span></div>
+     <div className="art-topline"><span>ILLUSTRATIVE TOPOLOGY / CASE TRACE</span><span>FIG. 001</span></div>
      <svg className="signal-illustration" viewBox="0 0 760 520" role="img" aria-label="Forensic incident map showing a duplicate payment capture branching from a retry event and propagating through order, queue and ledger systems">
       <defs>
        <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#c6cbd0" strokeOpacity=".09" strokeWidth=".7"/></pattern>
@@ -88,8 +88,8 @@ function App(){
       <g filter="url(#coreGlow)"><circle cx="380" cy="248" r="52" fill="url(#coreFill)"/></g>
       <g className="map-core-ring" fill="none" stroke="#f0716b"><circle cx="380" cy="248" r="42" strokeOpacity=".8"/><circle cx="380" cy="248" r="58" strokeOpacity=".34" strokeDasharray="3 5"/></g>
       <circle cx="380" cy="248" r="24" fill="#171a20" stroke="#f17a70" strokeWidth="1.5"/>
-      <path d="M380 231V251M380 260V262" stroke="#f5d6ce" strokeWidth="3" strokeLinecap="round"/>
-      <g fill="#f3e7df" fontFamily="'DM Mono',monospace" textAnchor="middle"><text x="380" y="321" fontSize="11" letterSpacing="1.5">INCIDENT / 0248</text><text x="380" y="338" fontSize="9" fill="#e36b67" letterSpacing="1">DUPLICATE CAPTURE</text></g>
+      <g className="map-core-symbols" textAnchor="middle" dominantBaseline="central"><text className="core-symbol core-symbol-alert" x="380" y="248">!</text><g className="core-symbol core-symbol-warning" transform="translate(380 248)"><path d="M0 -15L16 13H-16Z" fill="none" stroke="#ff7770" strokeWidth="2.5" strokeLinejoin="round"/><path d="M0 -6V3M0 8V9" stroke="#ffe8df" strokeWidth="2.6" strokeLinecap="round"/></g><g className="core-symbol core-symbol-retry" transform="translate(380 248)" fill="none" stroke="#ffe1d9" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M-11 -3A12 12 0 0 1 10 -8L14 -4M14 -4V-12M14 -4H6M11 4A12 12 0 0 1 -10 9L-14 5M-14 5V13M-14 5H-6"/></g></g>
+      <g fill="#f3e7df" fontFamily="'DM Mono',monospace" textAnchor="middle"><text x="380" y="321" fontSize="11" letterSpacing="1.5">CASE / {active?.id||"DEMO-0248"}</text><text x="380" y="338" fontSize="9" fill="#e36b67" letterSpacing="1">DUPLICATE CAPTURE</text></g>
       <g stroke="#c6cbd0" strokeOpacity=".5" fill="none"><path d="M380 190V158H443M422 248H468V223M338 248H290V279"/></g>
       <g fill="#c0c7cb" fontFamily="'DM Mono',monospace" fontSize="9" letterSpacing=".8"><text x="449" y="155">ROOT EVENT</text><text x="474" y="220">+04.82 SEC</text><text x="224" y="282">FORK / 02</text></g>
       <g transform="translate(704 42)" stroke="#b3bdc3" strokeOpacity=".65" fill="none"><circle r="19"/><path d="M0 -25V25M-25 0H25M0 -12L3 0L0 12L-3 0Z"/></g>
@@ -98,11 +98,11 @@ function App(){
        <text x="0" y="0">EVENT SEQUENCE</text><path d="M126 -3H690" stroke="#56616a" strokeWidth="1"/><path d="M126 -3H342" stroke="#d65b5b" strokeWidth="2"/><circle cx="342" cy="-3" r="4" fill="#e66c67"/><text x="126" y="16">T-00:00</text><text x="325" y="16" fill="#e66c67">T+04.82</text><text x="650" y="16">T+12:40</text>
       </g>
      </svg>
-     <div className="art-coordinate"><span>TRACE / 04</span><span>THE MOMENT BEFORE THE DAMAGE</span></div>
+     <div className="art-coordinate"><span>TRACE / 04</span><span>SCHEMATIC RELATIONSHIPS / SOURCE EVENTS</span></div>
      <div className="art-stamp">EVIDENCE<br/>OVER<br/>ASSUMPTION</div>
     </motion.div>
    </div>
-   <div className="hero-bottom-rule"><span>SCROLL TO INVESTIGATE</span><span className="scroll-line"><i/></span><span>SCROLL / 001—006</span></div>
+   <div className="hero-bottom-rule"><span>SCROLL TO INVESTIGATE</span><span className="scroll-cue" aria-hidden="true"><i/></span><span>SCROLL / 001—006</span></div>
   </section>
 
   <div className="ticker" aria-label="Product principles"><div className="ticker-track">{Array.from({length:4},(_,i)=><span key={i}>TRACE THE INCIDENT <b>✳</b> TEST THE HYPOTHESIS <b>✳</b> KEEP THE SOURCE <b>✳</b> A LINK IS NOT A VERDICT <b>✳</b>&nbsp;</span>)}</div></div>
@@ -168,9 +168,9 @@ function App(){
   <section className="feature-spread section-wrap">
    <div className="section-index"><span>04 / INSIDE THE RECORD</span><span>TOOLS FOR THE UNCOMFORTABLE QUESTIONS</span></div>
    <div className="feature-grid">
-    <div className="feature-main"><div className="feature-kicker">THE SEQUENCE / 01</div><div className="timeline-visual"><span>14:32:08.102</span><i/><b>PAYMENT CAPTURED</b><span>14:32:08.418</span><i className="hot"/><b className="hot-text">RETRY ISSUED</b><span>14:32:09.004</span><i/><b>SECOND CAPTURE</b><span>14:32:11.730</span><i/><b>RECONCILIATION GAP</b></div><h3>THE INCIDENT,<br/><em>RECONSTRUCTED.</em></h3><p>Reconstruct event order across services. Search the sequence, isolate event types and inspect the moments where the story changes.</p><button className="feature-link" onClick={()=>setModal("case")}>INSPECT THE SEQUENCE <ArrowUpRight size={14}/></button></div>
+    <div className="feature-main"><div className="feature-kicker">THE SEQUENCE / 01</div><div className="timeline-visual">{(events.length?events.slice(0,4):[{id:"t1",occurred_at:"2026-04-18T14:32:08.102Z",title:"Payment captured",event_type:"CAPTURE"},{id:"t2",occurred_at:"2026-04-18T14:32:08.418Z",title:"Retry issued",event_type:"RETRY"},{id:"t3",occurred_at:"2026-04-18T14:32:09.004Z",title:"Second capture",event_type:"CAPTURE"},{id:"t4",occurred_at:"2026-04-18T14:32:11.730Z",title:"Reconciliation gap",event_type:"RECONCILIATION"}] as IncidentEvent[]).map((event,index)=><Fragment key={event.id}><span>{formatTime(event.occurred_at)}</span><i className={index===1?"hot":""}/><b className={index===1?"hot-text":""}>{event.title.toUpperCase()}</b></Fragment>)}</div><h3>THE INCIDENT,<br/><em>RECONSTRUCTED.</em></h3><p>Reconstruct event order across services. Search the sequence, isolate event types and inspect the moments where the story changes.</p><button className="feature-link" onClick={()=>setModal("case")}>INSPECT THE SEQUENCE <ArrowUpRight size={14}/></button></div>
     <div className="feature-side">
-     <div className="feature-note"><div className="feature-kicker">THE HYPOTHESIS / 02</div><div className="hypothesis-quote">“A retry generated a new idempotency key.”</div><div className="confidence-line"><span>PRELIMINARY CONFIDENCE</span><b>{analysis?.findings.confidence??75}%</b></div><div className="confidence-track"><i style={{width:(analysis?.findings.confidence??75)+"%"}}/></div><p>Evidence-backed hypotheses. Supporting and contradicting signals stay visible, side by side.</p><button className="feature-link" onClick={()=>setModal("case")}>EXAMINE THE FINDING <ArrowUpRight size={14}/></button></div>
+     <div className="feature-note"><div className="feature-kicker">THE DELAYED STORY / 02</div><div className="delay-head"><span>THE GAP BETWEEN EVENTS</span><b>+{events.length>1?((new Date(events[1].occurred_at).getTime()-new Date(events[0].occurred_at).getTime())/1000).toFixed(2):"04.82"}<small> SEC</small></b></div><p className="delay-intro">A sequence can look harmless until the timestamps are placed side by side.</p><div className="delay-sequence">{(events.length?events.slice(0,3):[{id:"d1",occurred_at:"2026-04-18T14:32:08.102Z",title:"Payment accepted",service:"PAYMENT GATEWAY"},{id:"d2",occurred_at:"2026-04-18T14:32:08.418Z",title:"Retry issued",service:"CHECKOUT SERVICE"},{id:"d3",occurred_at:"2026-04-18T14:32:13.238Z",title:"Second capture",service:"PAYMENT GATEWAY"}] as IncidentEvent[]).map((event,index)=><div className={"delay-event "+(index===1?"delay-event-hot":"")} key={event.id}><time>{formatTime(event.occurred_at)}</time><i/><span><b>{event.title}</b><small>{event.service}</small></span></div>)}</div><div className="delay-verdict"><span>PRELIMINARY SIGNAL</span><b>{analysis?.findings.confidence??75}%</b><div className="confidence-track"><i style={{width:(analysis?.findings.confidence??75)+"%"}}/></div><small>{analysis?.findings.root_cause_candidate||"Retry timing may explain the duplicate write."}</small></div><button className="feature-link" onClick={()=>setModal("case")}>EXAMINE THE SEQUENCE <ArrowUpRight size={14}/></button></div>
      <div className="feature-stamp"><AudioLines size={22}/><span>NO BLACK BOX<br/>WITHOUT A REASON.</span><b>TRACEABLE BY DESIGN</b></div>
     </div>
    </div>
