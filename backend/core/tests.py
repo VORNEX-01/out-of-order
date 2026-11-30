@@ -34,3 +34,19 @@ class CaseArchiveEndpointTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("evidence", response.data)
         self.assertIn("events", response.data)
+
+class CaseAnalysisEndpointTests(TestCase):
+    def setUp(self):
+        from django.core.management import call_command
+        call_command("seed_demo", verbosity=0)
+        self.case = IncidentCase.objects.get(reference="INC-0248")
+        self.client = APIClient()
+
+    def test_analysis_returns_timeline_graph_and_hypotheses(self):
+        response = self.client.get(f"/api/cases/{self.case.id}/analysis/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["summary"]["evidence_count"], 4)
+        self.assertEqual(response.data["summary"]["event_count"], 4)
+        self.assertGreater(response.data["summary"]["relationship_count"], 0)
+        self.assertEqual(response.data["summary"]["method"], "deterministic_rules")
+        self.assertEqual(len(response.data["hypotheses"]), 1)
