@@ -34,6 +34,14 @@ class AuthStatusView(APIView):
         return Response({"authenticated": True, "username": request.user.get_username()})
 
 
+class AuthLogoutView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        request.auth.delete()
+        return Response({"logged_out": True})
+
+
 class CaseWriteListView(generics.ListCreateAPIView):
     queryset = IncidentCase.objects.all().order_by("-detected_at")
     serializer_class = WritableCaseSerializer

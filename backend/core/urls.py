@@ -2,7 +2,7 @@ from django.urls import path
 from rest_framework.authtoken.views import obtain_auth_token
 from .views import CaseAnalysisView, CaseDetailView, CaseListView, HealthView
 from .workflow_views import (
-    AnalystNoteListCreateView, AuditTrailView, AuthStatusView, CaseWriteDetailView,
+    AnalystNoteListCreateView, AuditTrailView, AuthLogoutView, AuthStatusView, CaseWriteDetailView,
     CaseWriteListView, EvidenceCreateView, EvidenceUpdateView, HypothesisDetailView,
     HypothesisEvidenceCreateView, HypothesisListCreateView,
 )
@@ -11,6 +11,7 @@ urlpatterns = [
     path("health/", HealthView.as_view(), name="health"),
     path("auth/token/", obtain_auth_token, name="auth-token"),
     path("auth/me/", AuthStatusView.as_view(), name="auth-status"),
+    path("auth/logout/", AuthLogoutView.as_view(), name="auth-logout"),
     path("cases/", CaseListView.as_view(), name="case-list"),
     path("cases/manage/", CaseWriteListView.as_view(), name="case-create"),
     path("cases/<uuid:pk>/", CaseDetailView.as_view(), name="case-detail"),

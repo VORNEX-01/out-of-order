@@ -89,3 +89,9 @@ class WorkflowApiTests(APITestCase):
         self.assertEqual(evidence.case_id, self.case.pk)
         self.assertEqual(evidence.reference, "LOG-EDIT-02")
         self.assertTrue(AuditEntry.objects.filter(case=self.case, action="evidence.updated").exists())
+
+    def test_logout_revokes_the_current_token(self):
+        self.authenticate()
+        response = self.client.post("/api/auth/logout/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 401)

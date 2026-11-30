@@ -58,7 +58,7 @@ function App(){
    setToken(data.token);setUsername(loginName);setPassword("");setLoginOpen(false);
   }catch(error){setLoginError(error instanceof Error?error.message:"Sign in failed.");}
  }
- function signOut(){sessionStorage.removeItem("ooo_token");sessionStorage.removeItem("ooo_user");setToken("");setUsername("");setAudit([]);}
+ function signOut(){const currentToken=sessionStorage.getItem("ooo_token");if(currentToken)void fetch(apiUrl("/auth/logout/"),{method:"POST",headers:{Authorization:"Token "+currentToken}});sessionStorage.removeItem("ooo_token");sessionStorage.removeItem("ooo_user");setToken("");setUsername("");setAudit([]);}
  const openCase=(id:string)=>{setSelected(id);navigate("cases");};
 
  return <main className="workspace">
@@ -117,7 +117,7 @@ function App(){
     {page==="cases"&&<section className="page-content">
      <div className="page-heading"><div><div className="eyebrow">INVESTIGATION / 02</div><h1>Case register<span>.</span></h1><p>Browse incident files and inspect the evidence trail behind each event.</p></div><div className="heading-stamp">ARCHIVE<br/>VOL. 001</div></div>
      <CaseArchive cases={filtered} selected={selected} onSelect={setSelected} query={query} onQueryChange={setQuery} filter={filter} onFilterChange={setFilter}/>
-     {token?<WorkflowDesk caseUuid={active?.uuid} caseItem={active} hypotheses={analysis?.hypotheses||[]} evidence={detail?.evidence||[]} onSaved={reload}/>:<div className="access-notice"><ShieldAlert size={22}/><div><b>ANALYST AUTHENTICATION REQUIRED</b><span>Sign in to create case files, ingest evidence and record analyst decisions.</span></div><button onClick={()=>setLoginOpen(true)}>SIGN IN ↗</button></div>}
+     {token?<WorkflowDesk key={active?.uuid} caseUuid={active?.uuid} caseItem={active} hypotheses={analysis?.hypotheses||[]} evidence={detail?.evidence||[]} onSaved={reload}/>:<div className="access-notice"><ShieldAlert size={22}/><div><b>ANALYST AUTHENTICATION REQUIRED</b><span>Sign in to create case files, ingest evidence and record analyst decisions.</span></div><button onClick={()=>setLoginOpen(true)}>SIGN IN ↗</button></div>}
      <div className="case-study" id="investigation"><div className="section-topline"><span>ACTIVE DOSSIER / {active?.id||"—"}</span><span>SELECTED CASE ↘</span></div><CaseHeader item={active}/>
       <div className="investigation-grid"><TimelinePanel events={detail?.events||[]} loading={loading} query={eventQuery} onQueryChange={setEventQuery} filter={eventFilter} onFilterChange={setEventFilter}/><EvidencePanel evidence={detail?.evidence||[]} loading={loading}/></div>
       <AnalysisWorkspace analysis={analysis}/>

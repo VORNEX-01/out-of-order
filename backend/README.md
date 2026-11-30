@@ -83,3 +83,5 @@ Token authentication and protected write routes are an MVP foundation, not a com
 - `PATCH /api/evidence/{uuid}/` ï¿½ update an existing evidence record without allowing it to be moved to another case.
 - `PATCH /api/cases/{case_uuid}/hypotheses/{hypothesis_uuid}/` ï¿½ update a hypothesis within its owning case.
 - Setting a hypothesis as primary clears the previous primary candidate in that case.
+
+- `POST /api/auth/logout/` — revoke the current analyst token.

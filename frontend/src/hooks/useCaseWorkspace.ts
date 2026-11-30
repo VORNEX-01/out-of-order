@@ -36,11 +36,11 @@ export function useCaseWorkspace() {
             signals: Number(row.evidence_count || 0),
           };
         });
+        setCases(mapped);
         if (mapped.length) {
-          setCases(mapped);
           setSelected((current) => mapped.some((item) => item.id === current) ? current : mapped[0].id);
-          setOnline(true);
         }
+        setOnline(true);
       })
       .catch(() => setOnline(false));
     return () => controller.abort();
