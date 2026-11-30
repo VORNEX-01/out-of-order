@@ -153,3 +153,15 @@ Open the local URL printed by Vite (normally `http://localhost:5173`). If the AP
 - `docs/PROJECT_GUIDE_FA.md` — Persian product and engineering guide.
 - `.github/workflows/quality.yml` — automated build and test checks.
 
+
+## Current workspace pages
+
+- **Overview** � operational metrics, recent cases, and service status.
+- **Case Register** � search and filter cases, inspect the timeline, evidence, and analysis, and open authenticated analyst workflows.
+- **Evidence Desk** � inspect source records and raw payloads for the selected case.
+- **Hypothesis Board** � review the relationship graph, competing hypotheses, and provisional findings.
+- **Activity Log** � inspect the authenticated audit trail.
+- **Reports** � review case findings and export a Markdown or JSON investigation record.
+- **Workspace Settings** � inspect the current environment and session state.
+
+Workspace pages have shareable hash routes. The application includes token-based analyst sign-in, case creation and updates, evidence ingestion and updates, analyst notes, hypothesis creation and updates, evidence-to-hypothesis links, and audit history. These are MVP workflows; the product is not yet production-ready.
