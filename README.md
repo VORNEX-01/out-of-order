@@ -48,6 +48,8 @@ The Persian project guide will explain the product, its modules, architecture, d
 
 The repository is being built incrementally. Features will be documented as they become implemented and tested; planned capabilities are not presented as completed functionality.
 
+**Built with VORNEX** 
+
 ---
 
 # نسخه فارسی
@@ -101,6 +103,5 @@ The repository is being built incrementally. Features will be documented as they
 پروژه مرحله‌به‌مرحله توسعه داده می‌شود. قابلیت‌ها پس از پیاده‌سازی و آزمایش مستند خواهند شد؛ قابلیت‌های برنامه‌ریزی‌شده به‌عنوان امکانات تکمیل‌شده معرفی نمی‌شوند.
 
 ---
-
-**Built with VORNEX**  
+ 
 **ساخته‌شده با VORNEX**
