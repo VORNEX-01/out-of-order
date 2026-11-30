@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import AnalystNote, AuditEntry, Evidence, Hypothesis, IncidentCase
+from .permissions import CanWriteInvestigation
 from .workflow_serializers import (
     AnalystNoteSerializer, EvidenceUpdateSerializer, HypothesisEvidenceWriteSerializer,
     HypothesisWriteSerializer, WritableCaseSerializer, WritableEvidenceSerializer,
@@ -31,7 +32,10 @@ class AuthStatusView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        return Response({"authenticated": True, "username": request.user.get_username()})
+        role = "administrator" if request.user.is_staff else (
+            "analyst" if request.user.groups.filter(name__in=["Analysts", "Administrators"]).exists() else "viewer"
+        )
+        return Response({"authenticated": True, "username": request.user.get_username(), "role": role})
 
 
 class AuthLogoutView(APIView):
@@ -45,7 +49,7 @@ class AuthLogoutView(APIView):
 class CaseWriteListView(generics.ListCreateAPIView):
     queryset = IncidentCase.objects.all().order_by("-detected_at")
     serializer_class = WritableCaseSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanWriteInvestigation]
 
     def perform_create(self, serializer):
         with transaction.atomic():
@@ -56,7 +60,7 @@ class CaseWriteListView(generics.ListCreateAPIView):
 class CaseWriteDetailView(generics.RetrieveUpdateAPIView):
     queryset = IncidentCase.objects.all()
     serializer_class = WritableCaseSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanWriteInvestigation]
 
     def perform_update(self, serializer):
         instance = self.get_object()
@@ -69,7 +73,7 @@ class CaseWriteDetailView(generics.RetrieveUpdateAPIView):
 
 class EvidenceCreateView(generics.CreateAPIView):
     serializer_class = WritableEvidenceSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanWriteInvestigation]
 
     def perform_create(self, serializer):
         with transaction.atomic():
@@ -81,7 +85,7 @@ class EvidenceCreateView(generics.CreateAPIView):
 class EvidenceUpdateView(generics.RetrieveUpdateAPIView):
     queryset = Evidence.objects.select_related("case")
     serializer_class = EvidenceUpdateSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanWriteInvestigation]
 
     def perform_update(self, serializer):
         instance = self.get_object()
@@ -94,7 +98,7 @@ class EvidenceUpdateView(generics.RetrieveUpdateAPIView):
 
 class AnalystNoteListCreateView(generics.ListCreateAPIView):
     serializer_class = AnalystNoteSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanWriteInvestigation]
 
     def get_queryset(self):
         return AnalystNote.objects.filter(case_id=self.kwargs["case_id"]).filter(
@@ -110,7 +114,7 @@ class AnalystNoteListCreateView(generics.ListCreateAPIView):
 
 class HypothesisListCreateView(generics.ListCreateAPIView):
     serializer_class = HypothesisWriteSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanWriteInvestigation]
 
     def get_queryset(self):
         return Hypothesis.objects.filter(case_id=self.kwargs["case_id"])
@@ -126,7 +130,7 @@ class HypothesisListCreateView(generics.ListCreateAPIView):
 
 class HypothesisDetailView(generics.RetrieveUpdateAPIView):
     serializer_class = HypothesisWriteSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanWriteInvestigation]
 
     def get_queryset(self):
         return Hypothesis.objects.filter(case_id=self.kwargs["case_id"]).select_related("case")
@@ -144,7 +148,7 @@ class HypothesisDetailView(generics.RetrieveUpdateAPIView):
 
 class HypothesisEvidenceCreateView(generics.CreateAPIView):
     serializer_class = HypothesisEvidenceWriteSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanWriteInvestigation]
 
     def perform_create(self, serializer):
         with transaction.atomic():
@@ -154,7 +158,7 @@ class HypothesisEvidenceCreateView(generics.CreateAPIView):
 
 
 class AuditTrailView(generics.ListAPIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanWriteInvestigation]
 
     def get_queryset(self):
         return AuditEntry.objects.filter(case_id=self.kwargs["case_id"]).select_related("actor").order_by("-created_at")

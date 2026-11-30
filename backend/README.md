@@ -85,3 +85,10 @@ Token authentication and protected write routes are an MVP foundation, not a com
 - Setting a hypothesis as primary clears the previous primary candidate in that case.
 
 - `POST /api/auth/logout/` — revoke the current analyst token.
+
+## Roles and write permissions
+
+- Django staff/superusers have administrator write access.
+- Authenticated users in the `Analysts` or `Administrators` group can create and update investigation records.
+- Other authenticated users are viewers and cannot change records or read the audit trail.
+- Assign group membership through Django Admin. The groups are created by an administrator when needed.

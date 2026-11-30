@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from rest_framework.test import APITestCase
 
 from core.models import AnalystNote, AuditEntry, Evidence, IncidentCase, Hypothesis
@@ -8,6 +9,8 @@ from core.models import AnalystNote, AuditEntry, Evidence, IncidentCase, Hypothe
 class WorkflowApiTests(APITestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="analyst", password="StrongPass123!")
+        analysts, _ = Group.objects.get_or_create(name="Analysts")
+        self.user.groups.add(analysts)
         self.case = IncidentCase.objects.create(
             reference="INC-WRITE-01", title="Queue delay", category="Infrastructure",
             summary="Investigating queue latency.", severity="high", status="new",
@@ -23,6 +26,15 @@ class WorkflowApiTests(APITestCase):
     def test_write_routes_require_authentication(self):
         response = self.client.post("/api/cases/manage/", {}, format="json")
         self.assertEqual(response.status_code, 401)
+
+    def test_authenticated_viewer_cannot_write(self):
+        viewer = get_user_model().objects.create_user(username="viewer", password="StrongPass123!")
+        token = self.client.post("/api/auth/token/", {
+            "username": "viewer", "password": "StrongPass123!"
+        }, format="json").data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
+        response = self.client.patch(f"/api/cases/{self.case.pk}/manage/", {"status": "resolved"}, format="json")
+        self.assertEqual(response.status_code, 403)
 
     def test_case_update_records_audit_entry(self):
         self.authenticate()

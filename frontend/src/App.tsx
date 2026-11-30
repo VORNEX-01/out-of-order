@@ -35,18 +35,20 @@ function App(){
  const [eventFilter,setEventFilter]=useState("ALL"),[eventQuery,setEventQuery]=useState("");
  const [token,setToken]=useState(()=>sessionStorage.getItem("ooo_token")||"");
  const [username,setUsername]=useState(()=>sessionStorage.getItem("ooo_user")||"");
+ const [role,setRole]=useState(()=>sessionStorage.getItem("ooo_role")||"viewer");
  const [loginOpen,setLoginOpen]=useState(false),[loginName,setLoginName]=useState(""),[password,setPassword]=useState("");
  const [loginError,setLoginError]=useState(""),[audit,setAudit]=useState<AuditRow[]>([]);
  const [auditError,setAuditError]=useState("");
+ useEffect(()=>{if(!token){setRole("viewer");return;}fetchJson<{role:string;username:string}>("/auth/me/").then(profile=>{setRole(profile.role);sessionStorage.setItem("ooo_role",profile.role);setUsername(profile.username);}).catch(()=>setRole("viewer"));},[token]);
  const active=cases.find(c=>c.id===selected)||cases[0];
  const filtered=useMemo(()=>cases.filter(c=>(filter==="ALL"||c.status===filter)&&[c.id,c.title,c.category,c.summary].join(" ").toLowerCase().includes(query.toLowerCase())),[cases,filter,query]);
 
  useEffect(()=>{
-  if(!token||!active?.uuid){setAudit([]);return;}
+  if(!token||role==="viewer"||!active?.uuid){setAudit([]);return;}
   const controller=new AbortController();
   fetchJson<AuditRow[]>(`/cases/${active.uuid}/audit/`,controller.signal).then(setAudit).catch(()=>setAuditError("Activity history is unavailable for this case."));
   return ()=>controller.abort();
- },[token,active?.uuid]);
+ },[token,role,active?.uuid]);
 
  async function signIn(event:React.FormEvent){
   event.preventDefault();setLoginError("");
@@ -58,7 +60,7 @@ function App(){
    setToken(data.token);setUsername(loginName);setPassword("");setLoginOpen(false);
   }catch(error){setLoginError(error instanceof Error?error.message:"Sign in failed.");}
  }
- function signOut(){const currentToken=sessionStorage.getItem("ooo_token");if(currentToken)void fetch(apiUrl("/auth/logout/"),{method:"POST",headers:{Authorization:"Token "+currentToken}});sessionStorage.removeItem("ooo_token");sessionStorage.removeItem("ooo_user");setToken("");setUsername("");setAudit([]);}
+ function signOut(){const currentToken=sessionStorage.getItem("ooo_token");if(currentToken)void fetch(apiUrl("/auth/logout/"),{method:"POST",headers:{Authorization:"Token "+currentToken}});sessionStorage.removeItem("ooo_token");sessionStorage.removeItem("ooo_user");sessionStorage.removeItem("ooo_role");setToken("");setUsername("");setRole("viewer");setAudit([]);}
  const openCase=(id:string)=>{setSelected(id);navigate("cases");};
 
  return <main className="workspace">
@@ -68,7 +70,7 @@ function App(){
    </a>
    <div className="topbar-status"><i className={online?"live":"offline"}/>{online?"API CONNECTED":"LOCAL MODE"}<span className="topbar-divider"/>WORKSPACE / 001</div>
    <div className="topbar-actions">
-    {token?<><span className="signed-user"><CheckCircle2 size={14}/>{username}</span><button className="quiet-button" onClick={signOut}><LogOut size={15}/> SIGN OUT</button></>:<button className="quiet-button" onClick={()=>setLoginOpen(!loginOpen)}><LogIn size={15}/> ANALYST SIGN IN</button>}
+    {token?<><span className="signed-user"><CheckCircle2 size={14}/>{username} / {role.toUpperCase()}</span><button className="quiet-button" onClick={signOut}><LogOut size={15}/> SIGN OUT</button></>:<button className="quiet-button" onClick={()=>setLoginOpen(!loginOpen)}><LogIn size={15}/> WORKSPACE SIGN IN</button>}
    </div>
    {loginOpen&&<form className="login-popover" onSubmit={signIn}>
     <div className="popover-kicker">RESTRICTED ACCESS / ANALYST</div><label>USERNAME<input value={loginName} onChange={e=>setLoginName(e.target.value)} autoComplete="username" required/></label>
@@ -117,7 +119,7 @@ function App(){
     {page==="cases"&&<section className="page-content">
      <div className="page-heading"><div><div className="eyebrow">INVESTIGATION / 02</div><h1>Case register<span>.</span></h1><p>Browse incident files and inspect the evidence trail behind each event.</p></div><div className="heading-stamp">ARCHIVE<br/>VOL. 001</div></div>
      <CaseArchive cases={filtered} selected={selected} onSelect={setSelected} query={query} onQueryChange={setQuery} filter={filter} onFilterChange={setFilter}/>
-     {token?<WorkflowDesk key={active?.uuid} caseUuid={active?.uuid} caseItem={active} hypotheses={analysis?.hypotheses||[]} evidence={detail?.evidence||[]} onSaved={reload}/>:<div className="access-notice"><ShieldAlert size={22}/><div><b>ANALYST AUTHENTICATION REQUIRED</b><span>Sign in to create case files, ingest evidence and record analyst decisions.</span></div><button onClick={()=>setLoginOpen(true)}>SIGN IN ↗</button></div>}
+     {token&&role!=="viewer"?<WorkflowDesk key={active?.uuid} caseUuid={active?.uuid} caseItem={active} hypotheses={analysis?.hypotheses||[]} evidence={detail?.evidence||[]} onSaved={reload}/>:<div className="access-notice"><ShieldAlert size={22}/><div><b>ANALYST AUTHENTICATION REQUIRED</b><span>Sign in to create case files, ingest evidence and record analyst decisions.</span></div><button onClick={()=>setLoginOpen(true)}>SIGN IN ↗</button></div>}
      <div className="case-study" id="investigation"><div className="section-topline"><span>ACTIVE DOSSIER / {active?.id||"—"}</span><span>SELECTED CASE ↘</span></div><CaseHeader item={active}/>
       <div className="investigation-grid"><TimelinePanel events={detail?.events||[]} loading={loading} query={eventQuery} onQueryChange={setEventQuery} filter={eventFilter} onFilterChange={setEventFilter}/><EvidencePanel evidence={detail?.evidence||[]} loading={loading}/></div>
       <AnalysisWorkspace analysis={analysis}/>
@@ -140,7 +142,7 @@ function App(){
 
     {page==="activity"&&<section className="page-content">
      <div className="page-heading"><div><div className="eyebrow">RECORDS / 05</div><h1>Activity log<span>.</span></h1><p>A chronological record of analyst actions affecting the selected case.</p></div><div className="heading-stamp">AUDIT<br/>TRAIL</div></div>
-     {!token?<div className="access-notice"><ShieldAlert size={22}/><div><b>ANALYST AUTHENTICATION REQUIRED</b><span>Sign in to view the protected audit trail.</span></div><button onClick={()=>setLoginOpen(true)}>SIGN IN ↗</button></div>:<section className="surface-panel activity-panel"><PanelHead index="05" title={"AUDIT ENTRIES / "+(active?.id||"—")}/>
+     {!token||role==="viewer"?<div className="access-notice"><ShieldAlert size={22}/><div><b>ANALYST AUTHENTICATION REQUIRED</b><span>Sign in with an analyst or administrator account to view the protected audit trail.</span></div><button onClick={()=>setLoginOpen(true)}>SIGN IN ↗</button></div>:<section className="surface-panel activity-panel"><PanelHead index="05" title={"AUDIT ENTRIES / "+(active?.id||"—")}/>
       {auditError&&<p className="form-error">{auditError}</p>}{audit.length?audit.map(row=><div className="audit-row" key={row.id}><span className="audit-time">{new Date(row.created_at).toLocaleString()}</span><b>{row.action.replaceAll("."," / ").toUpperCase()}</b><span>{row.target_type} · {row.target_id.slice(0,8)}</span><small>BY {row.actor}</small></div>):<div className="empty-state">NO RECORDED ACTIONS FOR THIS CASE.</div>}
      </section>}
     </section>}
