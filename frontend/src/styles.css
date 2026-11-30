@@ -59,3 +59,46 @@
 .method-section{background:#10141a}
 .artifact-crumple .artifact-sheet{background-color:#eee8dc}
 .artifact-unfold{background-color:#b9b4a9}
+
+
+/* Editorial motion pass: every reveal is tied to the evidence narrative. */
+.lead-copy,.lead-evidence,.lead-meta>div,.evidence-slip,.feature-main,.feature-note,.feature-stamp{opacity:0;transition:opacity .8s ease,transform .95s cubic-bezier(.2,.8,.2,1);will-change:transform,opacity}
+.lead-copy{transform:translateX(-34px) rotate(-.5deg)}
+.lead-evidence{transform:translateX(38px) rotate(2deg)}
+.lead-meta>div{transform:translateY(18px)}
+.lead-meta>div:nth-child(2){transition-delay:.09s}.lead-meta>div:nth-child(3){transition-delay:.18s}
+.evidence-slip{transform:translateY(22px) rotate(-.45deg);transition-delay:calc(var(--slip-index,0)*90ms)}
+.evidence-slip:nth-child(2){--slip-index:1}.evidence-slip:nth-child(3){--slip-index:2}
+.feature-main{transform:translateX(-34px) rotate(-.35deg);transform-origin:top left}
+.feature-note{transform:translateX(34px) rotate(.4deg);transform-origin:top right;transition-delay:.12s}
+.feature-stamp{transform:translateY(24px) scale(.97);transition-delay:.22s}
+.lead-copy.is-visible,.lead-evidence.is-visible,.lead-meta>div.is-visible,.evidence-slip.is-visible,.feature-main.is-visible,.feature-note.is-visible,.feature-stamp.is-visible{opacity:1;transform:translate(0,0) rotate(0) scale(1)}
+.hero-art{isolation:isolate;box-shadow:18px 22px 0 #0005,0 0 55px #a82b3020,0 0 0 1px #ffffff0b;perspective:1100px}
+.hero-art:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:linear-gradient(115deg,transparent 15%,#ffffff09 48%,transparent 68%);transform:translateX(-120%);animation:map-scan 9s cubic-bezier(.2,.7,.2,1) infinite}
+.hero-art:after{content:"INCIDENT TOPOLOGY / LIVE TRACE VIEW";position:absolute;left:18px;bottom:52px;color:#aeb4b7;font:10px var(--mono);letter-spacing:1.2px;pointer-events:none}
+.signal-illustration{position:relative;z-index:1;filter:drop-shadow(0 12px 30px #0005)}
+.art-topline,.art-coordinate{font-size:10px;letter-spacing:1.15px;color:#c0c5c7}
+.art-stamp{font-size:12px;padding:13px 15px;box-shadow:0 6px 20px #0005}
+.map-route-hot path{stroke-dasharray:12 9;animation:route-flow 7s linear infinite}
+.map-pulse{transform-box:fill-box;transform-origin:center;animation:map-pulse 3.2s ease-out infinite}
+.map-pulse-delay{animation-delay:1.1s}
+.map-rings{transform-origin:385px 285px;animation:map-drift 24s linear infinite}
+@keyframes route-flow{to{stroke-dashoffset:-168}}
+@keyframes map-pulse{0%{opacity:.9;transform:scale(.55)}75%,100%{opacity:0;transform:scale(1.9)}}
+@keyframes map-drift{to{transform:rotate(360deg)}}
+@keyframes map-scan{0%,55%{transform:translateX(-120%)}82%,100%{transform:translateX(120%)}}
+/* Increase editorial metadata so it survives a compressed LinkedIn screen recording. */
+.edition-line,.section-index,.hero-footnote,.hero-bottom-rule{font-size:10px}
+.number-label,.numbers-band small,.numbers-note span{font-size:9px}
+.register-subject small,.register-class,.register-row>span:nth-child(3),.register-status{font-size:10px}
+.archive-foot,.archive-foot button,.method-disclaimer,.feature-kicker,.feature-link,.confidence-line,.closing-index{font-size:10px}
+.method-steps p,.feature-main>p,.feature-note>p,.archive-heading p{font-size:14px}
+.timeline-visual{font-size:10px;grid-template-columns:112px 12px 1fr}
+.artifact-index,.artifact-caption{font-size:9px}
+.artifact-sheet-top,.artifact-sheet-bottom{font-size:9px}
+.artifact-kicker,.artifact-aside b{font-size:10px}
+.artifact-copy p{font-size:14px;line-height:1.65}
+.artifact-aside small{font-size:8px}
+@media(max-width:900px){.hero-art:after{font-size:9px}.timeline-visual{grid-template-columns:95px 10px 1fr}}
+@media(max-width:620px){.edition-line,.section-index,.hero-footnote,.hero-bottom-rule{font-size:8px}.number-label,.numbers-band small,.numbers-note span{font-size:8px}.register-subject small,.register-class,.register-row>span:nth-child(3),.register-status,.archive-foot,.archive-foot button{font-size:8px}.method-disclaimer,.feature-kicker,.feature-link,.confidence-line,.closing-index{font-size:8px}.method-steps p,.feature-main>p,.feature-note>p,.archive-heading p{font-size:12px}.timeline-visual{font-size:8px;grid-template-columns:78px 8px 1fr}.art-topline,.art-coordinate{font-size:8px}.hero-art:after{font-size:7px;left:10px;bottom:47px}.art-stamp{font-size:9px}.artifact-index,.artifact-caption,.artifact-sheet-top,.artifact-sheet-bottom{font-size:7px}.artifact-copy p{font-size:12px}.artifact-aside small{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.lead-copy,.lead-evidence,.lead-meta>div,.evidence-slip,.feature-main,.feature-note,.feature-stamp{opacity:1!important;transform:none!important;transition:none!important}.hero-art:before,.map-route-hot path,.map-pulse,.map-rings{animation:none!important}}

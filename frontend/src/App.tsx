@@ -22,7 +22,7 @@ function App(){
  const filteredCases=useMemo(()=>cases.filter(item=>[item.id,item.title,item.category,item.summary].join(" ").toLowerCase().includes(archiveQuery.toLowerCase())),[cases,archiveQuery]);
  const totalSignals=cases.reduce((sum,item)=>sum+item.signals,0);
  useEffect(()=>{const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape"){setModal(null);setMobileMenu(false);}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);},[]);
- useEffect(()=>{const nodes=document.querySelectorAll(".lead-grid,.numbers-band > div,.archive-heading,.case-register,.method-heading,.method-steps article,.method-disclaimer,.feature-grid,.closing-title");const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target);}}),{threshold:.12,rootMargin:"0px 0px -7% 0px"});nodes.forEach(node=>observer.observe(node));return()=>observer.disconnect();},[]);
+ useEffect(()=>{const nodes=document.querySelectorAll(".lead-grid,.lead-copy,.lead-evidence,.lead-meta > div,.evidence-slip,.numbers-band > div,.archive-heading,.case-register,.method-heading,.method-steps article,.method-disclaimer,.feature-grid,.feature-main,.feature-note,.feature-stamp,.closing-title");const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target);}}),{threshold:.12,rootMargin:"0px 0px -7% 0px"});nodes.forEach(node=>observer.observe(node));return()=>observer.disconnect();},[]);
  useEffect(()=>{document.body.style.overflow=modal?"hidden":"";return()=>{document.body.style.overflow="";};},[modal]);
  const chooseCase=(item:CaseItem)=>{setSelected(item.id);setModal("case");setExpandedEvidence(null);setMobileMenu(false);};
  const navTo=(id:string)=>{document.getElementById(id)?.scrollIntoView({behavior:"smooth"});setMobileMenu(false);};
@@ -47,17 +47,28 @@ function App(){
     </motion.div>
     <motion.div className="hero-art" initial={{opacity:0,scale:.94,rotate:1.5}} animate={{opacity:1,scale:1,rotate:0}} transition={{duration:1.1,ease:[.22,1,.36,1]}}>
      <div className="art-topline"><span>EXHIBIT A — SIGNAL COLLISION</span><span>FIG. 001</span></div>
-     <svg className="signal-illustration" viewBox="0 0 640 520" role="img" aria-label="Abstract forensic signal map showing connected incident traces">
-      <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#a9a9a9" strokeOpacity=".17" strokeWidth=".7"/></pattern><filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-      <rect width="640" height="520" fill="url(#grid)"/>
-      <g fill="none" stroke="#8c9298" strokeWidth="1.2" strokeDasharray="3 7" opacity=".8"><path d="M74 112L228 194L365 90L526 190L447 366L249 414L105 320Z"/><path d="M74 112L249 414L365 90L447 366L228 194L526 190"/><path d="M105 320L526 190"/></g>
-      <g fill="none" stroke="#b92b2d" strokeWidth="2.5"><path d="M74 112L228 194L365 90L526 190"/><path d="M228 194L249 414L447 366"/></g>
-      <g fill="#101214" stroke="#c5c8ca" strokeWidth="1.4"><circle cx="74" cy="112" r="7"/><circle cx="105" cy="320" r="5"/><circle cx="249" cy="414" r="6"/><circle cx="447" cy="366" r="6"/><circle cx="526" cy="190" r="7"/></g>
-      <g filter="url(#glow)"><circle cx="228" cy="194" r="14" fill="#b92b2d"/><circle cx="365" cy="90" r="11" fill="#b92b2d"/></g>
-      <g fill="#d7d9da" fontFamily="monospace" fontSize="10" letterSpacing="1.2"><text x="54" y="91">REQ_09F2</text><text x="190" y="170">RETRY LOOP</text><text x="343" y="63">PAY_771A</text><text x="495" y="166">CAPTURE</text><text x="414" y="394">LEDGER</text><text x="215" y="444">ORDER DB</text><text x="72" y="345">EDGE 04</text></g>
-      <g stroke="#c4c7c9" strokeWidth=".8" opacity=".5"><path d="M228 194V34M365 90V24M526 190H604M249 414V478"/></g>
-      <g fill="#b92b2d" fontFamily="monospace" fontSize="9"><text x="238" y="29">T+00:04.82</text><text x="375" y="22">DUPLICATE KEY</text><text x="532" y="181">!</text></g>
-      <circle cx="228" cy="194" r="29" fill="none" stroke="#b92b2d" strokeOpacity=".7"><animate attributeName="r" values="18;36;18" dur="3.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".65;0;.65" dur="3.6s" repeatCount="indefinite"/></circle>
+     <svg className="signal-illustration" viewBox="0 0 760 590" role="img" aria-label="Incident topology map tracing a request retry through payment capture, order state and ledger reconciliation">
+      <defs>
+       <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#b6b9ba" strokeOpacity=".15" strokeWidth=".8"/></pattern>
+       <pattern id="microGrid" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M6 0H0V6" fill="none" stroke="#c9cbcb" strokeOpacity=".08" strokeWidth=".5"/></pattern>
+       <radialGradient id="mapVignette"><stop offset="0" stopColor="#30353a" stopOpacity=".05"/><stop offset="1" stopColor="#07090b" stopOpacity=".72"/></radialGradient>
+       <filter id="nodeGlow" x="-200%" y="-200%" width="400%" height="400%"><feGaussianBlur stdDeviation="8" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+       <marker id="arrowRed" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#d84a4e" strokeWidth="1.2"/></marker>
+      </defs>
+      <rect width="760" height="590" fill="url(#grid)"/><rect width="760" height="590" fill="url(#microGrid)"/><rect width="760" height="590" fill="url(#mapVignette)"/>
+      <g className="map-rings" fill="none" stroke="#9ca3a7" strokeOpacity=".2"><circle cx="385" cy="285" r="92"/><circle cx="385" cy="285" r="158" strokeDasharray="2 9"/><circle cx="385" cy="285" r="230" strokeDasharray="1 11"/><path d="M385 25V555M80 285H680" strokeDasharray="3 9"/></g>
+      <g fill="none" stroke="#9ba1a5" strokeWidth="1.4" strokeDasharray="4 8" opacity=".8"><path d="M92 154L248 220L382 110L590 174L654 390L478 486L246 434L102 352Z"/><path d="M92 154L246 434L382 110L478 486L248 220L654 390"/><path d="M102 352L590 174M248 220L654 390"/></g>
+      <g className="map-route map-route-muted" fill="none" stroke="#c2c6c8" strokeWidth="1.5"><path d="M92 154C160 166 188 204 248 220S332 150 382 110S520 132 590 174"/><path d="M248 220C268 300 280 390 246 434S388 492 478 486S605 440 654 390"/></g>
+      <g className="map-route map-route-hot" fill="none" stroke="#d84a4e" strokeWidth="3" markerEnd="url(#arrowRed)"><path d="M92 154C160 166 188 204 248 220S332 150 382 110S520 132 590 174"/><path d="M248 220C268 300 280 390 246 434"/></g>
+      <g fill="#d5d8d8" fontFamily="'DM Mono',monospace" fontSize="13" letterSpacing="1.2"><text x="56" y="125">EDGE / REQUEST</text><text x="197" y="190">RETRY / 02</text><text x="344" y="76">PAYMENT GATEWAY</text><text x="555" y="144">CAPTURE</text><text x="430" y="522">LEDGER</text><text x="191" y="468">ORDER DB</text><text x="74" y="382">WORKER 04</text></g>
+      <g fill="#d84a4e" fontFamily="'DM Mono',monospace" fontSize="12" letterSpacing="1"><text x="263" y="258">NEW IDEMPOTENCY KEY</text><text x="400" y="92">T+00:04.82</text><text x="604" y="164">!</text></g>
+      <g fill="#111518" stroke="#c5c9ca" strokeWidth="1.5"><circle cx="92" cy="154" r="8"/><circle cx="102" cy="352" r="6"/><circle cx="246" cy="434" r="8"/><circle cx="478" cy="486" r="7"/><circle cx="654" cy="390" r="7"/></g>
+      <g className="map-hot-node" filter="url(#nodeGlow)"><circle cx="248" cy="220" r="12" fill="#d84a4e"/><circle cx="382" cy="110" r="10" fill="#d84a4e"/></g>
+      <g fill="none" stroke="#e04a4f" strokeOpacity=".8"><circle className="map-pulse" cx="248" cy="220" r="27"/><circle className="map-pulse map-pulse-delay" cx="382" cy="110" r="24"/></g>
+      <g stroke="#c4c8c9" strokeWidth="1" opacity=".6"><path d="M248 220V45H306M382 110V34H460M590 174H720M246 434V550H320M478 486H620V530"/></g>
+      <g fill="#aeb4b7" fontFamily="'DM Mono',monospace" fontSize="11" letterSpacing="1"><text x="310" y="49">TRACE 01</text><text x="466" y="38">GATEWAY LOG</text><text x="674" y="166">OUT</text><text x="326" y="554">ORDER STATE</text><text x="624" y="534">RECONCILE</text></g>
+      <g transform="translate(620 35)" fill="none" stroke="#aeb4b7" strokeOpacity=".6"><circle r="24"/><path d="M0 -31V31M-31 0H31"/><path d="M0 -18L4 -4L18 0L4 4L0 18L-4 4L-18 0L-4 -4Z" fill="#aeb4b7" fillOpacity=".18"/></g>
+      <g fill="#d84a4e" fontFamily="'DM Mono',monospace" fontSize="10" letterSpacing="1"><text x="613" y="75">N / 04</text></g>
      </svg>
      <div className="art-coordinate"><span>TRACE / 04</span><span>THE MOMENT BEFORE THE DAMAGE</span></div>
      <div className="art-stamp">EVIDENCE<br/>OVER<br/>ASSUMPTION</div>
