@@ -4,13 +4,14 @@ import { ArrowDown, ArrowUpRight, AudioLines, ChevronRight, Crosshair, Download,
 import { useCaseWorkspace } from "./hooks/useCaseWorkspace";
 import { downloadCaseReport } from "./features/reports/exportReport";
 import type { CaseItem, Evidence, IncidentEvent } from "./domain/types";
+import { ScrollArtifact } from "./components/ScrollArtifact";
 
 type ModalKind = "case" | "archive" | "method" | null;
 const reveal={hidden:{opacity:0,y:28},show:{opacity:1,y:0,transition:{duration:.7,ease:[.22,1,.36,1] as const}}};
 const stagger={show:{transition:{staggerChildren:.09}}};
 
 function App(){
- const {cases,selected,setSelected,detail,analysis,loading,online}=useCaseWorkspace();
+ const {cases,selected,setSelected,detail,analysis,loading}=useCaseWorkspace();
  const [modal,setModal]=useState<ModalKind>(null);
  const [archiveQuery,setArchiveQuery]=useState("");
  const [expandedEvidence,setExpandedEvidence]=useState<string|null>(null);
@@ -27,7 +28,6 @@ function App(){
  const navTo=(id:string)=>{document.getElementById(id)?.scrollIntoView({behavior:"smooth"});setMobileMenu(false);};
  const formatTime=(value:string)=>new Date(value).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",timeZone:"UTC"});
  return <main className="gazette">
-  <div className="alert-strip"><span><i className={online?"pulse-dot":"pulse-dot offline"}/>{online?"FIELD DESK CONNECTED":"ARCHIVE / LOCAL EDITION"}</span><span>INDEPENDENT INCIDENT RECORDS <b>·</b> VOL. 01 — NO. 001</span><span className="strip-date">30 NOVEMBER 2026</span></div>
   <header className="masthead">
    <a className="masthead-brand" href="#top" onClick={e=>{e.preventDefault();navTo("top");}} aria-label="Out of Order home"><span className="brand-overline">A FORENSIC RECORD OF DIGITAL FAILURE</span><span className="brand-title">OUT OF <i>ORDER</i><sup>®</sup></span></a>
    <div className="masthead-center"><span>THE INCIDENT GAZETTE</span><span>INVESTIGATIVE RECORD&nbsp; / &nbsp;ISSUE 001</span></div>
@@ -92,6 +92,7 @@ function App(){
    </div>
   </section>
 
+  <ScrollArtifact variant="crumple" />
   <section className="numbers-band">
    <div><span className="number-label">01 / CASES ON RECORD</span><strong>{String(cases.length).padStart(2,"0")}</strong><small>INCIDENT FILES</small></div>
    <div><span className="number-label">02 / SIGNALS INDEXED</span><strong>{String(totalSignals).padStart(3,"0")}</strong><small>ACROSS AVAILABLE CASES</small></div>
@@ -111,6 +112,7 @@ function App(){
    <div className="archive-foot"><span>THE REGISTER IS A WORKING RECORD — NOT A HALL OF FAME.</span><button onClick={()=>setModal("archive")}>SEARCH ALL FILES <Search size={14}/></button></div>
   </section>
 
+  <div className="artifact-pair"><ScrollArtifact variant="left" /><ScrollArtifact variant="right" /></div>
   <section className="method-section" id="method">
    <div className="method-inner section-wrap">
     <div className="section-index light"><span>03 / THE INVESTIGATIVE METHOD</span><span>FROM NOISE TO NARRATIVE</span></div>
@@ -135,6 +137,7 @@ function App(){
    </div>
   </section>
 
+  <ScrollArtifact variant="unfold" />
   <section className="closing-section">
    <div className="closing-top"><span>05 / WHEN THE NOISE SETTLES</span><span>THE RECORD REMAINS</span></div>
    <div className="closing-title"><span className="closing-index">OUT OF ORDER / INVESTIGATION DESK</span><h2>MAKE THE<br/><em>UNEXPLAINED,</em><br/>EXPLAINABLE.</h2><button className="button-red" onClick={()=>setModal("archive")}>EXPLORE THE CASE REGISTER <ArrowUpRight size={15}/></button></div>
