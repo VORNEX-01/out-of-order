@@ -7,6 +7,11 @@ import {
   Search, SlidersHorizontal, Workflow,
 } from "lucide-react";
 
+type CaseAnalysis = {
+  summary: { evidence_count: number; event_count: number; relationship_count: number; hypothesis_count: number; method: string };
+  graph: { nodes: Array<{id:string; reference:string; kind:string; source:string; identifiers:string[]}>; edges: Array<{source:string; target:string; reason:string; strength:number; shared_identifiers:string[]; time_delta_seconds:number}> };
+};
+
 type InvestigationDetail = { evidence: Array<{id:string; reference:string; kind:string; source:string; occurred_at:string; description:string}>; events: Array<{id:string; occurred_at:string; service:string; event_type:string; title:string; detail:string}>; hypotheses: Array<{id:string; title:string; explanation:string; confidence:string; is_primary:boolean}>; };
 
 type CaseItem = {
@@ -36,6 +41,7 @@ function App() {
   const [investigationOpen, setInvestigationOpen] = useState(false);
   const [investigationLoading, setInvestigationLoading] = useState(false);
   const [investigation, setInvestigation] = useState<InvestigationDetail | null>(null);
+  const [analysis, setAnalysis] = useState<CaseAnalysis | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -86,13 +92,19 @@ function App() {
   const openCase = async () => {
     setInvestigationOpen(true);
     setInvestigation(null);
+    setAnalysis(null);
     if (!selectedCase.uuid) return;
     setInvestigationLoading(true);
     try {
-      const response = await fetch(API_BASE + "/cases/" + selectedCase.uuid + "/");
-      if (!response.ok) throw new Error("Case detail unavailable");
-      setInvestigation(await response.json() as InvestigationDetail);
-    } catch { setInvestigation(null); }
+      const [detailResponse, analysisResponse] = await Promise.all([
+        fetch(API_BASE + "/cases/" + selectedCase.uuid + "/"),
+        fetch(API_BASE + "/cases/" + selectedCase.uuid + "/analysis/"),
+      ]);
+      if (!detailResponse.ok || !analysisResponse.ok) throw new Error("Case analysis unavailable");
+      const [detailData, analysisData] = await Promise.all([detailResponse.json(), analysisResponse.json()]);
+      setInvestigation(detailData as InvestigationDetail);
+      setAnalysis(analysisData as CaseAnalysis);
+    } catch { setInvestigation(null); setAnalysis(null); }
     finally { setInvestigationLoading(false); }
   };
 
@@ -201,6 +213,16 @@ function App() {
                 {investigation.evidence.map((item) => <article className="evidence-entry" key={item.id}><b>{item.reference} · {item.kind.toUpperCase()}</b><small>{item.source}</small><p>{item.description}</p></article>)}
               </section>
             </div>
+            {analysis && <section className="investigation-block graph-block"><h3>CONNECTION MAP <small>{analysis.summary.relationship_count} RELATIONSHIPS · RULE-BASED</small></h3>
+              {analysis.graph.edges.map((edge, index) => <article className="graph-edge" key={edge.source + edge.target + index}>
+                <b>{analysis.graph.nodes.find((node) => node.id === edge.source)?.reference ?? "UNKNOWN"}</b>
+                <span>↔</span>
+                <b>{analysis.graph.nodes.find((node) => node.id === edge.target)?.reference ?? "UNKNOWN"}</b>
+                <small>{edge.reason.replaceAll("_", " ").toUpperCase()} · {Math.round(edge.strength * 100)}% LINK STRENGTH</small>
+                {edge.shared_identifiers.length > 0 && <em>{edge.shared_identifiers.join(", ")}</em>}
+              </article>)}
+              {analysis.graph.edges.length===0 && <p>No evidence relationships detected by the current rules.</p>}
+            </section>}
             <section className="investigation-block hypothesis-block"><h3>WORKING HYPOTHESES</h3>
               {investigation.hypotheses.map((item)=><article className="hypothesis-entry" key={item.id}><b>{item.title}</b><strong>{item.confidence}% CONFIDENCE</strong><p>{item.explanation}</p></article>)}
               {investigation.hypotheses.length===0 && <p>No hypotheses recorded.</p>}
