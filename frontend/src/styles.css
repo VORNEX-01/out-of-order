@@ -102,3 +102,66 @@
 @media(max-width:900px){.hero-art:after{font-size:9px}.timeline-visual{grid-template-columns:95px 10px 1fr}}
 @media(max-width:620px){.edition-line,.section-index,.hero-footnote,.hero-bottom-rule{font-size:8px}.number-label,.numbers-band small,.numbers-note span{font-size:8px}.register-subject small,.register-class,.register-row>span:nth-child(3),.register-status,.archive-foot,.archive-foot button{font-size:8px}.method-disclaimer,.feature-kicker,.feature-link,.confidence-line,.closing-index{font-size:8px}.method-steps p,.feature-main>p,.feature-note>p,.archive-heading p{font-size:12px}.timeline-visual{font-size:8px;grid-template-columns:78px 8px 1fr}.art-topline,.art-coordinate{font-size:8px}.hero-art:after{font-size:7px;left:10px;bottom:47px}.art-stamp{font-size:9px}.artifact-index,.artifact-caption,.artifact-sheet-top,.artifact-sheet-bottom{font-size:7px}.artifact-copy p{font-size:12px}.artifact-aside small{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.lead-copy,.lead-evidence,.lead-meta>div,.evidence-slip,.feature-main,.feature-note,.feature-stamp{opacity:1!important;transform:none!important;transition:none!important}.hero-art:before,.map-route-hot path,.map-pulse,.map-rings{animation:none!important}}
+
+
+/* Hero-only composition pass: denser first viewport, stronger incident cartography. */
+.front-page .edition-line{height:32px}
+.front-page .hero-layout{min-height:0;height:clamp(430px,54vh,500px);align-items:stretch}
+.front-page .hero-editorial{padding:42px 2.4vw 22px 0;justify-content:center}
+.front-page .hero-editorial h1{font-size:clamp(54px,6.1vw,88px);margin:22px 0 18px;line-height:.88}
+.front-page .hero-deck{font-size:15px;line-height:1.52;max-width:430px;margin:0 0 20px}
+.front-page .hero-footnote{padding-top:22px;font-size:8px}
+.front-page .hero-art{min-height:0;margin:18px 0 18px 2vw;box-shadow:12px 14px 0 #0006,0 0 70px #c3323b25,0 0 0 1px #ffffff18;background:#11151b;border-color:#697078}
+.front-page .signal-illustration{min-height:0;height:100%;flex:1;filter:drop-shadow(0 10px 24px #0008)}
+.front-page .art-topline,.front-page .art-coordinate{height:31px;font-size:9px}
+.front-page .art-stamp{right:18px;bottom:54px;font-size:10px;padding:9px 11px}
+.front-page .hero-bottom-rule{height:35px}
+.front-page .hero-art:after{font-size:9px;bottom:42px;left:15px;letter-spacing:1.35px}
+.map-route-hot path{stroke-dasharray:10 8;animation:route-flow 5.5s linear infinite}
+.map-orbit{transform-origin:380px 248px;animation:map-drift 70s linear infinite}
+.map-core-ring{transform-origin:380px 248px;animation:map-drift 28s linear infinite}
+.map-pulse-third{animation-delay:2.1s}
+.map-node circle{transition:fill .25s,filter .25s}
+.hero-art:hover .map-node circle{fill:#4a2228;filter:drop-shadow(0 0 5px #e45b5b)}
+@media(max-width:900px){
+ .front-page .hero-layout{height:auto;min-height:0;grid-template-columns:1fr 1fr}
+ .front-page .hero-editorial{padding:34px 18px 18px 0}
+ .front-page .hero-editorial h1{font-size:clamp(48px,6.6vw,68px);margin:20px 0 16px}
+ .front-page .hero-deck{font-size:14px;line-height:1.5}
+ .front-page .hero-art{min-height:380px}
+ .front-page .hero-footnote{padding-top:18px}
+}
+@media(max-width:620px){
+ .front-page .edition-line{height:30px}
+ .front-page .hero-layout{display:flex;flex-direction:column;gap:0}
+ .front-page .hero-editorial{min-height:0;padding:38px 0 24px}
+ .front-page .hero-editorial h1{font-size:clamp(53px,14vw,76px);margin:23px 0 18px}
+ .front-page .hero-deck{font-size:14px;max-width:100%;margin-bottom:18px}
+ .front-page .hero-footnote{padding-top:20px}
+ .front-page .hero-art{height:340px;min-height:340px;margin:0 0 15px}
+ .front-page .art-topline,.front-page .art-coordinate{height:28px;font-size:7px}
+ .front-page .art-stamp{font-size:8px;right:12px;bottom:47px}
+ .front-page .hero-art:after{font-size:7px;left:10px;bottom:37px}
+ .front-page .hero-bottom-rule{height:32px}
+}
+@media(prefers-reduced-motion:reduce){.map-orbit,.map-core-ring,.map-route-hot path{animation:none!important}}
+
+
+/* Final hero viewport balance: keep the complete call-to-action and red edition strip in view. */
+.front-page .hero-layout{height:clamp(390px,49vh,455px)}
+.front-page .hero-editorial{padding:24px 2vw 12px 0;justify-content:center}
+.front-page .hero-editorial h1{font-size:clamp(50px,5.25vw,78px);margin:17px 0 15px;line-height:.9}
+.front-page .hero-deck{font-size:14px;line-height:1.48;margin-bottom:16px;max-width:415px}
+.front-page .hero-footnote{margin-top:14px;padding-top:13px;font-size:8px;flex-shrink:0}
+.front-page .hero-art{margin-top:14px;margin-bottom:14px}
+.front-page .art-stamp{z-index:3;right:17px;bottom:51px}
+.front-page .hero-art:after{z-index:2;bottom:39px}
+.front-page .hero-bottom-rule{height:32px}
+.front-page .signal-illustration text{font-size:11px}
+@media(max-width:900px){.front-page .hero-layout{height:auto;min-height:0}.front-page .hero-editorial{padding:28px 14px 14px 0}.front-page .hero-editorial h1{font-size:clamp(46px,5.7vw,62px)}.front-page .hero-footnote{margin-top:12px;padding-top:12px}}
+@media(max-width:620px){.front-page .hero-editorial{padding:32px 0 22px}.front-page .hero-editorial h1{font-size:clamp(51px,13.4vw,72px);margin:21px 0 17px}.front-page .hero-footnote{margin-top:14px;padding-top:15px}.front-page .hero-art{height:340px;min-height:340px;margin:0 0 15px}.front-page .art-stamp{bottom:47px;right:12px}}
+
+/* Remove duplicate hero micro-copy that competed with the scroll guide. */
+.front-page .hero-footnote{display:none}
+.front-page .hero-art:after{content:none}
+@media(max-width:620px){.front-page .hero-footnote{display:flex}}
