@@ -1,0 +1,38 @@
+from django.db.models import Count
+from django.http import JsonResponse
+from rest_framework import generics
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import IncidentCase
+from .serializers import IncidentCaseDetailSerializer, IncidentCaseSerializer
+
+class HealthView(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    def get(self, request):
+        return Response({"status": "ok", "service": "out-of-order-api", "version": "0.1.0"})
+
+class CaseListView(generics.ListAPIView):
+    serializer_class = IncidentCaseSerializer
+
+    def get_queryset(self):
+        queryset = IncidentCase.objects.annotate(
+            evidence_count=Count("evidence", distinct=True),
+            event_count=Count("events", distinct=True),
+        )
+        status = self.request.query_params.get("status")
+        severity = self.request.query_params.get("severity")
+        search = self.request.query_params.get("search")
+        if status:
+            queryset = queryset.filter(status=status)
+        if severity:
+            queryset = queryset.filter(severity=severity)
+        if search:
+            queryset = queryset.filter(title__icontains=search) | queryset.filter(reference__icontains=search)
+        return queryset.distinct()
+
+class CaseDetailView(generics.RetrieveAPIView):
+    serializer_class = IncidentCaseDetailSerializer
+    queryset = IncidentCase.objects.prefetch_related("evidence", "events", "hypotheses")
