@@ -11,6 +11,7 @@ type CaseAnalysis = {
   summary: { evidence_count: number; event_count: number; relationship_count: number; hypothesis_count: number; method: string };
   graph: { nodes: Array<{id:string; reference:string; kind:string; source:string; identifiers:string[]}>; edges: Array<{source:string; target:string; reason:string; strength:number; shared_identifiers:string[]; time_delta_seconds:number}> };
   hypotheses: Array<{id:string; title:string; explanation:string; is_primary:boolean; supporting_evidence:number; contradicting_evidence:number; confidence:number}>;
+  findings: {status:string; root_cause_candidate:string|null; confidence:number; confidence_band:string; supporting_evidence:number; contradicting_evidence:number; basis:string};
 };
 
 type InvestigationDetail = { evidence: Array<{id:string; reference:string; kind:string; source:string; occurred_at:string; description:string}>; events: Array<{id:string; occurred_at:string; service:string; event_type:string; title:string; detail:string}>; hypotheses: Array<{id:string; title:string; explanation:string; confidence:string; is_primary:boolean}>; };
@@ -224,6 +225,11 @@ function App() {
               </article>)}
               {analysis.graph.edges.length===0 && <p>No evidence relationships detected by the current rules.</p>}
             </section>}
+            <section className="investigation-block findings-block"><h3>FINAL FINDINGS <small>PRELIMINARY ASSESSMENT</small></h3>
+              <div className="finding-main"><b>{analysis.findings.root_cause_candidate ?? "No root-cause candidate yet"}</b><strong>{analysis.findings.confidence}%</strong></div>
+              <p>{analysis.findings.confidence_band.toUpperCase()} CONFIDENCE · {analysis.findings.supporting_evidence} SUPPORTING / {analysis.findings.contradicting_evidence} CONTRADICTING RECORDS</p>
+              <small>{analysis.findings.basis}</small>
+            </section>
             <section className="investigation-block hypothesis-block"><h3>WORKING HYPOTHESES</h3>
               {analysis.hypotheses.map((item)=><article className="hypothesis-entry" key={item.id}><b>{item.title}</b><strong>{item.confidence}% CONFIDENCE</strong><p>{item.explanation} · {item.supporting_evidence} SUPPORT / {item.contradicting_evidence} CONTRADICT</p></article>)}
               {analysis.hypotheses.length===0 && <p>No hypotheses recorded.</p>}
