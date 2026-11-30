@@ -1,15 +1,19 @@
 # OUT OF ORDER
-### Every failure leaves a story. Find out what really happened.
+### The Incident Gazette — a forensic journal of digital failure.
 
 **OUT OF ORDER** is an interactive incident-investigation experience built around a simple idea: when systems fail, the truth is rarely in one place. It is scattered across timelines, logs, transactions, service relationships, and conflicting accounts.
 
-This project turns that complexity into a structured investigation. Explore a case, inspect raw evidence, reconstruct the sequence of events, test competing explanations, and reach a defensible conclusion.
+The public experience is an editorial-style investigative landing page: a dark newsroom masthead, redacted-looking evidence sheets, case dispatches, a forensic method spread, and interactive case dossiers. The interface uses a black, signal-red, silver and archival-paper palette rather than a conventional SaaS dashboard.
 
 > **Project status:** Early development. Case data is illustrative and does not represent real organizations or incidents.
 
 ---
 
 ## The experience
+
+- **The Incident Gazette** — a long-form editorial landing page with animated signal graphics and motion-led storytelling.
+- **Interactive Case Dossier** — open a case in a modal to inspect its event sequence, evidence records and preliminary finding.
+- **Case Register** — search and select the available incident files in a focused archive modal.
 
 - **Case Archive** — browse incidents and understand their operational context.
 - **Event Timeline** — reconstruct what happened and when.

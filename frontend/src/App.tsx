@@ -1,184 +1,166 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Activity, Archive, ArrowUpRight, BarChart3, BookOpen, CheckCircle2,
-  FileSearch, FolderKanban, LogIn, LogOut, MessageSquareText, Radio, Settings, ShieldAlert,
-} from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowDown, ArrowUpRight, AudioLines, ChevronRight, Crosshair, Download, FileSearch, Menu, Network, Search, ShieldAlert, X } from "lucide-react";
 import { useCaseWorkspace } from "./hooks/useCaseWorkspace";
-import { CaseArchive } from "./features/archive/CaseArchive";
-import { TimelinePanel } from "./features/investigation/TimelinePanel";
-import { EvidencePanel } from "./features/investigation/EvidencePanel";
-import { CaseHeader } from "./features/investigation/CaseHeader";
-import { AnalysisWorkspace } from "./features/analysis/AnalysisWorkspace";
-import { WorkflowDesk } from "./features/workflows/WorkflowDesk";
-import { NotesPage } from "./features/notes/NotesPage";
 import { downloadCaseReport } from "./features/reports/exportReport";
-import { apiUrl, fetchJson } from "./services/api";
+import type { CaseItem, Evidence, IncidentEvent } from "./domain/types";
 
-type Page = "overview" | "cases" | "evidence" | "hypotheses" | "notes" | "activity" | "reports" | "settings";
-type AuditRow = {id:string;action:string;target_type:string;target_id:string;actor:string;changes:Record<string,unknown>;created_at:string};
-type NoteRow = {id:string;body:string;visibility:string;author:string;created_at:string};
-
-const navigation: {id:Page;label:string;icon:typeof Activity;group:string}[] = [
-  {id:"overview",label:"Overview",icon:BarChart3,group:"WORKSPACE"},
-  {id:"cases",label:"Case files",icon:FolderKanban,group:"WORKSPACE"},
-  {id:"evidence",label:"Evidence desk",icon:FileSearch,group:"INTELLIGENCE"},
-  {id:"hypotheses",label:"Hypothesis board",icon:BookOpen,group:"INTELLIGENCE"},
-  {id:"notes",label:"Analyst notes",icon:MessageSquareText,group:"RECORDS"},
-  {id:"activity",label:"Activity log",icon:Activity,group:"RECORDS"},
-  {id:"reports",label:"Reports",icon:Archive,group:"RECORDS"},
-  {id:"settings",label:"Workspace settings",icon:Settings,group:"SYSTEM"},
-];
+type ModalKind = "case" | "archive" | "method" | null;
+const reveal={hidden:{opacity:0,y:28},show:{opacity:1,y:0,transition:{duration:.7,ease:[.22,1,.36,1] as const}}};
+const stagger={show:{transition:{staggerChildren:.09}}};
 
 function App(){
- const {cases,selected,setSelected,detail,analysis,loading,online,reload}=useCaseWorkspace();
- const [page,setPage]=useState<Page>(()=>{const route=window.location.hash.slice(1) as Page;return navigation.some(item=>item.id===route)?route:"overview";});
- useEffect(()=>{const syncRoute=()=>{const route=window.location.hash.slice(1) as Page;if(navigation.some(item=>item.id===route))setPage(route);};window.addEventListener("hashchange",syncRoute);syncRoute();return()=>window.removeEventListener("hashchange",syncRoute);},[]);
- const navigate=(next:Page)=>{if(window.location.hash!=="#"+next)window.location.hash=next;setPage(next);};
- const [query,setQuery]=useState(""),[filter,setFilter]=useState("ALL");
- const [eventFilter,setEventFilter]=useState("ALL"),[eventQuery,setEventQuery]=useState("");
- const [token,setToken]=useState(()=>sessionStorage.getItem("ooo_token")||"");
- const [username,setUsername]=useState(()=>sessionStorage.getItem("ooo_user")||"");
- const [role,setRole]=useState(()=>sessionStorage.getItem("ooo_role")||"viewer");
- const [loginOpen,setLoginOpen]=useState(false),[loginName,setLoginName]=useState(""),[password,setPassword]=useState("");
- const [loginError,setLoginError]=useState(""),[audit,setAudit]=useState<AuditRow[]>([]);
- const [auditError,setAuditError]=useState("");
- const [notes,setNotes]=useState<NoteRow[]>([]);
- useEffect(()=>{if(!token){setRole("viewer");return;}fetchJson<{role:string;username:string}>("/auth/me/").then(profile=>{setRole(profile.role);sessionStorage.setItem("ooo_role",profile.role);setUsername(profile.username);}).catch(()=>setRole("viewer"));},[token]);
- const active=cases.find(c=>c.id===selected)||cases[0];
- const filtered=useMemo(()=>cases.filter(c=>(filter==="ALL"||c.status===filter)&&[c.id,c.title,c.category,c.summary].join(" ").toLowerCase().includes(query.toLowerCase())),[cases,filter,query]);
-
- useEffect(()=>{
-  if(!token||role==="viewer"||!active?.uuid){setAudit([]);return;}
-  const controller=new AbortController();
-  fetchJson<AuditRow[]>(`/cases/${active.uuid}/audit/`,controller.signal).then(setAudit).catch(()=>setAuditError("Activity history is unavailable for this case."));
-  return ()=>controller.abort();
- },[token,role,active?.uuid]);
-
- useEffect(()=>{if(!token||role==="viewer"||!active?.uuid){setNotes([]);return;}const controller=new AbortController();fetchJson<NoteRow[]>(`/cases/${active.uuid}/notes/`,controller.signal).then(setNotes).catch(()=>setNotes([]));return()=>controller.abort();},[token,role,active?.uuid,detail]);
- async function signIn(event:React.FormEvent){
-  event.preventDefault();setLoginError("");
-  try{
-   const response=await fetch(apiUrl("/auth/token/"),{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({username:loginName,password})});
-   const data=await response.json();
-   if(!response.ok)throw new Error("Credentials were not accepted.");
-   sessionStorage.setItem("ooo_token",data.token);sessionStorage.setItem("ooo_user",loginName);
-   setToken(data.token);setUsername(loginName);setPassword("");setLoginOpen(false);
-  }catch(error){setLoginError(error instanceof Error?error.message:"Sign in failed.");}
- }
- function signOut(){const currentToken=sessionStorage.getItem("ooo_token");if(currentToken)void fetch(apiUrl("/auth/logout/"),{method:"POST",headers:{Authorization:"Token "+currentToken}});sessionStorage.removeItem("ooo_token");sessionStorage.removeItem("ooo_user");sessionStorage.removeItem("ooo_role");setToken("");setUsername("");setRole("viewer");setAudit([]);}
- const openCase=(id:string)=>{setSelected(id);navigate("cases");};
-
- return <main className="workspace">
-  <header className="app-topbar">
-   <a className="app-brand" href="#overview" onClick={e=>{e.preventDefault();navigate("overview")}}>
-    <span className="brand-symbol">O/O</span><span className="brand-name">OUT OF ORDER<small>INCIDENT INTELLIGENCE</small></span>
-   </a>
-   <div className="topbar-status"><i className={online?"live":"offline"}/>{online?"API CONNECTED":"LOCAL MODE"}<span className="topbar-divider"/>WORKSPACE / 001</div>
-   <div className="topbar-actions">
-    {token?<><span className="signed-user"><CheckCircle2 size={14}/>{username} / {role.toUpperCase()}</span><button className="quiet-button" onClick={signOut}><LogOut size={15}/> SIGN OUT</button></>:<button className="quiet-button" onClick={()=>setLoginOpen(!loginOpen)}><LogIn size={15}/> WORKSPACE SIGN IN</button>}
-   </div>
-   {loginOpen&&<form className="login-popover" onSubmit={signIn}>
-    <div className="popover-kicker">RESTRICTED ACCESS / ANALYST</div><label>USERNAME<input value={loginName} onChange={e=>setLoginName(e.target.value)} autoComplete="username" required/></label>
-    <label>PASSWORD<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label>
-    {loginError&&<p className="form-error">{loginError}</p>}<button className="red-button" type="submit">AUTHENTICATE <ArrowUpRight size={14}/></button>
-   </form>}
+ const {cases,selected,setSelected,detail,analysis,loading,online}=useCaseWorkspace();
+ const [modal,setModal]=useState<ModalKind>(null);
+ const [archiveQuery,setArchiveQuery]=useState("");
+ const [expandedEvidence,setExpandedEvidence]=useState<string|null>(null);
+ const [mobileMenu,setMobileMenu]=useState(false);
+ const active=cases.find(item=>item.id===selected)||cases[0];
+ const allEvidence=detail?.evidence||[];
+ const events=detail?.events||[];
+ const filteredCases=useMemo(()=>cases.filter(item=>[item.id,item.title,item.category,item.summary].join(" ").toLowerCase().includes(archiveQuery.toLowerCase())),[cases,archiveQuery]);
+ const totalSignals=cases.reduce((sum,item)=>sum+item.signals,0);
+ useEffect(()=>{const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape"){setModal(null);setMobileMenu(false);}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);},[]);
+ useEffect(()=>{document.body.style.overflow=modal?"hidden":"";return()=>{document.body.style.overflow="";};},[modal]);
+ const chooseCase=(item:CaseItem)=>{setSelected(item.id);setModal("case");setExpandedEvidence(null);setMobileMenu(false);};
+ const navTo=(id:string)=>{document.getElementById(id)?.scrollIntoView({behavior:"smooth"});setMobileMenu(false);};
+ const formatTime=(value:string)=>new Date(value).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",timeZone:"UTC"});
+ return <main className="gazette">
+  <div className="alert-strip"><span><i className={online?"pulse-dot":"pulse-dot offline"}/>{online?"FIELD DESK CONNECTED":"ARCHIVE / LOCAL EDITION"}</span><span>INDEPENDENT INCIDENT RECORDS <b>·</b> VOL. 01 — NO. 001</span><span className="strip-date">30 NOVEMBER 2026</span></div>
+  <header className="masthead">
+   <a className="masthead-brand" href="#top" onClick={e=>{e.preventDefault();navTo("top");}} aria-label="Out of Order home"><span className="brand-overline">A FORENSIC RECORD OF DIGITAL FAILURE</span><span className="brand-title">OUT OF <i>ORDER</i><sup>®</sup></span></a>
+   <div className="masthead-center"><span>THE INCIDENT GAZETTE</span><span>EST. MMXXVI&nbsp; / &nbsp;VORNEX FIELD OFFICE</span></div>
+   <nav className={"masthead-nav "+(mobileMenu?"is-open":"")}><button onClick={()=>navTo("dispatches")}>DISPATCHES</button><button onClick={()=>navTo("method")}>THE METHOD</button><button onClick={()=>setModal("archive")}>CASE INDEX <ArrowUpRight size={12}/></button></nav>
+   <button className="mobile-menu" onClick={()=>setMobileMenu(v=>!v)} aria-label="Toggle navigation">{mobileMenu?<X/>:<Menu/>}</button>
   </header>
 
-  <div className="workspace-layout">
-   <aside className="side-rail">
-    <div className="rail-caption">NAVIGATION</div>
-    {["WORKSPACE","INTELLIGENCE","RECORDS","SYSTEM"].map(group=><div className="nav-group" key={group}>
-     <div className="nav-group-label">{group}</div>
-     {navigation.filter(item=>item.group===group).map(item=><button key={item.id} className={"nav-item "+(page===item.id?"active":"")} onClick={()=>navigate(item.id)}>
-      <item.icon size={16}/><span>{item.label}</span>{page===item.id&&<b/>}
-     </button>)}
-    </div>)}
-    <div className="rail-bottom"><div className="rail-status"><Radio size={14}/><span>RECORD SYSTEM</span><b>OPERATIONAL</b></div><div className="rail-version">VORNEX LABS / BUILD 0.2</div></div>
-   </aside>
-
-   <div className="page-canvas">
-    <div className="page-breadcrumb"><span>OUT OF ORDER</span><span>/</span><b>{navigation.find(n=>n.id===page)?.label.toUpperCase()}</b><span className="breadcrumb-spacer"/><span>30 NOV 2026</span></div>
-
-    {page==="overview"&&<section className="page-content">
-     <div className="page-heading"><div><div className="eyebrow">COMMAND CENTER / 01</div><h1>Incident overview<span>.</span></h1><p>A working view of active investigations, indexed evidence and unresolved signals.</p></div><button className="red-button" onClick={()=>navigate("cases")}>OPEN CASE REGISTER <ArrowUpRight size={15}/></button></div>
-     <div className="metric-grid">
-      <Metric label="TOTAL CASE FILES" value={cases.length.toString().padStart(2,"0")} note="Indexed incidents"/>
-      <Metric label="UNDER REVIEW" value={cases.filter(c=>c.status!=="RESOLVED").length.toString().padStart(2,"0")} note="Require investigation"/>
-      <Metric label="CRITICAL PRIORITY" value={cases.filter(c=>c.severity==="CRITICAL").length.toString().padStart(2,"0")} note="Highest severity"/>
-      <Metric label="EVIDENCE INDEXED" value={cases.reduce((sum,c)=>sum+c.signals,0).toString().padStart(2,"0")} note="Across visible cases"/>
-     </div>
-     <div className="dashboard-columns">
-      <section className="surface-panel"><PanelHead index="01" title="RECENT CASE FILES" action="VIEW REGISTER" onAction={()=>navigate("cases")}/>
-       <div className="recent-list">{cases.slice(0,5).map(c=><button className="recent-case" key={c.id} onClick={()=>openCase(c.id)}><span className="case-ref">{c.id}</span><span className="recent-title">{c.title}<small>{c.category} / {c.impact}</small></span><span className={"severity-tag "+c.severity.toLowerCase()}>{c.severity}</span><ArrowUpRight size={15}/></button>)}</div>
-      </section>
-      <section className="surface-panel signal-panel"><PanelHead index="02" title="SYSTEM STATUS"/>
-       <div className="status-block"><span>API CONNECTION</span><b className={online?"status-good":"status-warn"}>{online?"CONNECTED":"LOCAL FALLBACK"}</b></div>
-       <div className="status-block"><span>ANALYST SESSION</span><b>{token?"AUTHENTICATED":"READ ONLY"}</b></div>
-       <div className="status-block"><span>CORRELATION ENGINE</span><b>RULE-BASED / INITIAL</b></div>
-       <p className="method-note">The current correlation engine is deterministic and explainable. Findings remain provisional and require analyst review.</p>
-      </section>
-     </div>
-     <section className="principle-strip"><ShieldAlert size={18}/><div><b>INVESTIGATIVE STANDARD</b><span>Every conclusion must point back to evidence. Correlation is a lead, not proof.</span></div><span>PROTOCOL / 001</span></section>
-    </section>}
-
-    {page==="cases"&&<section className="page-content">
-     <div className="page-heading"><div><div className="eyebrow">INVESTIGATION / 02</div><h1>Case register<span>.</span></h1><p>Browse incident files and inspect the evidence trail behind each event.</p></div><div className="heading-stamp">ARCHIVE<br/>VOL. 001</div></div>
-     <CaseArchive cases={filtered} selected={selected} onSelect={setSelected} query={query} onQueryChange={setQuery} filter={filter} onFilterChange={setFilter}/>
-     {token&&role!=="viewer"?<WorkflowDesk key={active?.uuid} caseUuid={active?.uuid} caseItem={active} hypotheses={analysis?.hypotheses||[]} evidence={detail?.evidence||[]} onSaved={reload}/>:<div className="access-notice"><ShieldAlert size={22}/><div><b>ANALYST AUTHENTICATION REQUIRED</b><span>Sign in to create case files, ingest evidence and record analyst decisions.</span></div><button onClick={()=>setLoginOpen(true)}>SIGN IN ↗</button></div>}
-     <div className="case-study" id="investigation"><div className="section-topline"><span>ACTIVE DOSSIER / {active?.id||"—"}</span><span>SELECTED CASE ↘</span></div><CaseHeader item={active}/>
-      <div className="investigation-grid"><TimelinePanel events={detail?.events||[]} loading={loading} query={eventQuery} onQueryChange={setEventQuery} filter={eventFilter} onFilterChange={setEventFilter}/><EvidencePanel evidence={detail?.evidence||[]} loading={loading}/></div>
-      <AnalysisWorkspace analysis={analysis}/>
-      <div className="caution-note"><b>† INVESTIGATIVE CAUTION</b><span>Findings are provisional and limited to the evidence currently indexed. Correlation does not establish causation.</span></div>
-     </div>
-    </section>}
-
-    {page==="evidence"&&<section className="page-content">
-     <div className="page-heading"><div><div className="eyebrow">INTELLIGENCE / 03</div><h1>Evidence desk<span>.</span></h1><p>Inspect source records and raw payloads attached to the selected incident.</p></div><div className="heading-stamp">SOURCE<br/>MATERIAL</div></div>
-     <div className="context-banner"><span>ACTIVE CASE</span><b>{active?.id||"NO CASE SELECTED"}</b><span>{active?.title||"Select a case in the register to inspect evidence."}</span><button onClick={()=>navigate("cases")}>CHANGE CASE ↗</button></div>
-     <div className="evidence-page-grid"><div className="evidence-page-summary"><span>INDEXED RECORDS</span><strong>{detail?.evidence.length??"—"}</strong><p>Evidence entries linked to this case file.</p><span>SOURCE INTEGRITY</span><strong>TRACEABLE</strong><p>Each record retains its source and occurrence timestamp.</p></div><EvidencePanel evidence={detail?.evidence||[]} loading={loading}/></div>
-    </section>}
-
-    {page==="hypotheses"&&<section className="page-content">
-     <div className="page-heading"><div><div className="eyebrow">INTELLIGENCE / 04</div><h1>Hypothesis board<span>.</span></h1><p>Review competing explanations and the evidence supporting or contradicting them.</p></div><div className="heading-stamp">NO ASSUMPTIONS<br/>WITHOUT EVIDENCE</div></div>
-     <div className="context-banner"><span>ACTIVE CASE</span><b>{active?.id||"—"}</b><span>{active?.title||""}</span><button onClick={()=>navigate("cases")}>CHANGE CASE ↗</button></div>
-     <AnalysisWorkspace analysis={analysis}/>
-     <p className="method-note standalone-note">Confidence values are calculated from linked supporting and contradicting records. They are not statistical probabilities or proof of causation.</p>
-    </section>}
-
-    {page==="notes"&&<NotesPage active={active} notes={notes} canRead={!!token&&role!=="viewer"} onSignIn={()=>setLoginOpen(true)} onChangeCase={()=>navigate("cases")}/>}
-    {page==="activity"&&<section className="page-content">
-     <div className="page-heading"><div><div className="eyebrow">RECORDS / 06</div><h1>Activity log<span>.</span></h1><p>A chronological record of analyst actions affecting the selected case.</p></div><div className="heading-stamp">AUDIT<br/>TRAIL</div></div>
-     {!token||role==="viewer"?<div className="access-notice"><ShieldAlert size={22}/><div><b>ANALYST AUTHENTICATION REQUIRED</b><span>Sign in with an analyst or administrator account to view the protected audit trail.</span></div><button onClick={()=>setLoginOpen(true)}>SIGN IN ↗</button></div>:<section className="surface-panel activity-panel"><PanelHead index="06" title={"AUDIT ENTRIES / "+(active?.id||"—")}/>
-      {auditError&&<p className="form-error">{auditError}</p>}{audit.length?audit.map(row=><div className="audit-row" key={row.id}><span className="audit-time">{new Date(row.created_at).toLocaleString()}</span><b>{row.action.replaceAll("."," / ").toUpperCase()}</b><span>{row.target_type} · {row.target_id.slice(0,8)}</span><small>BY {row.actor}</small></div>):<div className="empty-state">NO RECORDED ACTIONS FOR THIS CASE.</div>}
-     </section>}
-    </section>}
-
-    {page==="reports"&&<section className="page-content">
-     <div className="page-heading"><div><div className="eyebrow">RECORDS / 07</div><h1>Reports & findings<span>.</span></h1><p>A concise intelligence summary generated from the currently indexed incident records.</p></div><div className="heading-stamp">FIELD<br/>SUMMARY</div></div>
-     <div className="report-cover"><div className="report-export-actions"><button onClick={()=>downloadCaseReport("md",active,detail,analysis)}>EXPORT MARKDOWN ↓</button><button onClick={()=>downloadCaseReport("json",active,detail,analysis)}>EXPORT JSON ↓</button></div><div className="report-cover-top"><span>OUT OF ORDER / INVESTIGATION REPORT</span><span>O/O — {active?.id||"0000"}</span></div><div className="report-title">THE INCIDENT<br/><em>RECORD.</em></div><div className="report-cover-meta"><span>SUBJECT<b>{active?.title||"No case selected"}</b></span><span>CLASSIFICATION<b>{active?.severity||"—"}</b></span><span>STATUS<b>{active?.status||"—"}</b></span></div></div>
-     <div className="report-grid"><div className="surface-panel"><PanelHead index="01" title="CASE SUMMARY"/><p>{active?.summary||"Select a case to generate a report summary."}</p></div><div className="surface-panel"><PanelHead index="02" title="CURRENT FINDING"/><p>{analysis?.findings.root_cause_candidate||"No root-cause candidate is currently available."}</p><strong className="report-confidence">{analysis?analysis.findings.confidence+"% CONFIDENCE":"—"}</strong></div></div>
-     <div className="report-footnote">PRELIMINARY OUTPUT / GENERATED FROM THE CURRENT LOCAL DATASET / HUMAN REVIEW REQUIRED</div>
-    </section>}
-
-    {page==="settings"&&<section className="page-content">
-     <div className="page-heading"><div><div className="eyebrow">SYSTEM / 08</div><h1>Workspace settings<span>.</span></h1><p>Session and environment information for this investigation workspace.</p></div><div className="heading-stamp">SYSTEM<br/>CONTROL</div></div>
-     <div className="settings-list">
-      <Setting label="WORKSPACE NAME" value="OUT OF ORDER / INCIDENT INTELLIGENCE"/>
-      <Setting label="APPLICATION VERSION" value="0.2.0 / DEVELOPMENT"/>
-      <Setting label="API ENDPOINT" value="127.0.0.1:8010 / LOCAL"/>
-      <Setting label="SESSION STATUS" value={token?"AUTHENTICATED ANALYST SESSION":"PUBLIC / READ-ONLY SESSION"}/>
-      <Setting label="ACTIVE USER" value={username||"NOT SIGNED IN"}/>
-      <Setting label="DATA CLASSIFICATION" value="ILLUSTRATIVE INCIDENT RECORDS"/>
-     </div>
-     <div className="method-note standalone-note">Authentication currently uses Django REST Framework token authentication. Production deployment still requires hardened secret management, HTTPS, account provisioning, role-based permissions and operational review.</div>
-    </section>}
+  <section className="front-page" id="top">
+   <div className="edition-line"><span>THE DIGITAL INCIDENT JOURNAL</span><span>ISSUE 001 <b>—</b> SPECIAL INVESTIGATION</span><span>PRICELESS / EVIDENCE FIRST</span></div>
+   <div className="hero-layout">
+    <motion.div className="hero-editorial" initial="hidden" animate="show" variants={stagger}>
+     <motion.div className="eyebrow-line" variants={reveal}><span className="red-rule"/> WHEN SYSTEMS BREAK, STORIES EMERGE</motion.div>
+     <motion.h1 variants={reveal}>EVERY FAILURE<br/>LEAVES A <em>TRACE.</em></motion.h1>
+     <motion.p className="hero-deck" variants={reveal}>A digital incident is never just an alert. It is a chain of decisions, missed signals, and evidence waiting to be connected.</motion.p>
+     <motion.div className="hero-actions" variants={reveal}><button className="button-red" onClick={()=>setModal("case")}>ENTER THE CASE FILE <ArrowUpRight size={15}/></button><button className="text-link" onClick={()=>navTo("method")}>HOW THE RECORD IS BUILT <ArrowDown size={14}/></button></motion.div>
+     <motion.div className="hero-footnote" variants={reveal}><span>01 / INCIDENT INTELLIGENCE</span><span>NOT ANOTHER MONITORING DASHBOARD.</span></motion.div>
+    </motion.div>
+    <motion.div className="hero-art" initial={{opacity:0,scale:.94,rotate:1.5}} animate={{opacity:1,scale:1,rotate:0}} transition={{duration:1.1,ease:[.22,1,.36,1]}}>
+     <div className="art-topline"><span>EXHIBIT A — SIGNAL COLLISION</span><span>FIG. 001</span></div>
+     <svg className="signal-illustration" viewBox="0 0 640 520" role="img" aria-label="Abstract forensic signal map showing connected incident traces">
+      <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#a9a9a9" strokeOpacity=".17" strokeWidth=".7"/></pattern><filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <rect width="640" height="520" fill="url(#grid)"/>
+      <g fill="none" stroke="#8c9298" strokeWidth="1.2" strokeDasharray="3 7" opacity=".8"><path d="M74 112L228 194L365 90L526 190L447 366L249 414L105 320Z"/><path d="M74 112L249 414L365 90L447 366L228 194L526 190"/><path d="M105 320L526 190"/></g>
+      <g fill="none" stroke="#b92b2d" strokeWidth="2.5"><path d="M74 112L228 194L365 90L526 190"/><path d="M228 194L249 414L447 366"/></g>
+      <g fill="#101214" stroke="#c5c8ca" strokeWidth="1.4"><circle cx="74" cy="112" r="7"/><circle cx="105" cy="320" r="5"/><circle cx="249" cy="414" r="6"/><circle cx="447" cy="366" r="6"/><circle cx="526" cy="190" r="7"/></g>
+      <g filter="url(#glow)"><circle cx="228" cy="194" r="14" fill="#b92b2d"/><circle cx="365" cy="90" r="11" fill="#b92b2d"/></g>
+      <g fill="#d7d9da" fontFamily="monospace" fontSize="10" letterSpacing="1.2"><text x="54" y="91">REQ_09F2</text><text x="190" y="170">RETRY LOOP</text><text x="343" y="63">PAY_771A</text><text x="495" y="166">CAPTURE</text><text x="414" y="394">LEDGER</text><text x="215" y="444">ORDER DB</text><text x="72" y="345">EDGE 04</text></g>
+      <g stroke="#c4c7c9" strokeWidth=".8" opacity=".5"><path d="M228 194V34M365 90V24M526 190H604M249 414V478"/></g>
+      <g fill="#b92b2d" fontFamily="monospace" fontSize="9"><text x="238" y="29">T+00:04.82</text><text x="375" y="22">DUPLICATE KEY</text><text x="532" y="181">!</text></g>
+      <circle cx="228" cy="194" r="29" fill="none" stroke="#b92b2d" strokeOpacity=".7"><animate attributeName="r" values="18;36;18" dur="3.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".65;0;.65" dur="3.6s" repeatCount="indefinite"/></circle>
+     </svg>
+     <div className="art-coordinate"><span>TRACE / 04</span><span>THE MOMENT BEFORE THE DAMAGE</span></div>
+     <div className="art-stamp">EVIDENCE<br/>OVER<br/>ASSUMPTION</div>
+    </motion.div>
    </div>
-  </div>
-  <footer className="app-footer"><span>OUT OF ORDER® / INCIDENT INTELLIGENCE</span><span>BUILT WITH VORNEX</span><span>ANALYSIS WITHOUT ASSUMPTION</span></footer>
+   <div className="hero-bottom-rule"><span>SCROLL TO INVESTIGATE</span><span className="scroll-line"><i/></span><span>SCROLL / 001—006</span></div>
+  </section>
+
+  <div className="ticker" aria-label="Product principles"><div className="ticker-track">{Array.from({length:4},(_,i)=><span key={i}>FOLLOW THE SIGNAL <b>✳</b> QUESTION THE OBVIOUS <b>✳</b> PRESERVE THE EVIDENCE <b>✳</b> CORRELATION IS NOT CAUSATION <b>✳</b>&nbsp;</span>)}</div></div>
+
+  <section className="lead-investigation section-wrap" id="dispatches">
+   <div className="section-index"><span>01 / THE LEAD STORY</span><span>OPEN INVESTIGATION — {active?.id||"NO ACTIVE FILE"}</span></div>
+   <div className="lead-grid">
+    <div className="lead-copy">
+     <div className="story-label"><i/> CASE FILE / {active?.severity||"—"} PRIORITY</div>
+     <h2>{active?.title||"The record is still being assembled."}</h2>
+     <p className="lead-summary">{active?.summary||"Select a case to inspect its evidence trail."}</p>
+     <div className="lead-meta"><div><small>CASE REFERENCE</small><b>{active?.id||"—"}</b></div><div><small>REPORTED</small><b>{active?.date||"—"}</b></div><div><small>EXPOSURE / IMPACT</small><b>{active?.impact||"—"}</b></div></div>
+     <button className="button-paper" onClick={()=>setModal("case")}>READ THE INVESTIGATION <ArrowUpRight size={15}/></button>
+    </div>
+    <div className="lead-evidence">
+     <div className="evidence-paper-head"><span>THE EVIDENCE SHEET</span><span>NO. {active?.id?.split("-")[1]||"0000"}</span></div>
+     <div className="evidence-paper-body">
+      <div className="evidence-big-number">{String(allEvidence.length||active?.signals||0).padStart(2,"0")}</div>
+      <div className="evidence-caption"><b>RECORDS IN THE FILE</b><span>Raw signals, event traces and source material. Each item retains its origin.</span></div>
+      <div className="paper-separator"/>
+      {(allEvidence.length?allEvidence.slice(0,3):[{reference:"TX_09F2",kind:"TRANSACTION",source:"PAYMENT GATEWAY",description:"A repeated transaction signature appears in the retry window."},{reference:"EV_77A1",kind:"EVENT",source:"ORDER SERVICE",description:"The order state diverges from the payment record."},{reference:"LG_11C0",kind:"LOG",source:"WORKER NODE",description:"An unexpected retry is recorded after timeout."}] as Evidence[]).map((item,index)=><div className="evidence-slip" key={item.id||item.reference}><span>0{index+1}</span><div><b>{item.reference}</b><small>{item.kind.toUpperCase()} / {item.source}</small><p>{item.description}</p></div><ArrowUpRight size={14}/></div>)}
+      <div className="paper-foot"><span>ORIGIN PRESERVED</span><span>CHAIN OF CUSTODY / CONCEPT</span></div>
+     </div>
+     <div className="paper-shadow-note">NOTES FROM<br/>THE FIELD</div>
+    </div>
+   </div>
+  </section>
+
+  <section className="numbers-band">
+   <div><span className="number-label">01 / CASES ON RECORD</span><strong>{String(cases.length).padStart(2,"0")}</strong><small>INCIDENT FILES</small></div>
+   <div><span className="number-label">02 / SIGNALS INDEXED</span><strong>{String(totalSignals||128).padStart(3,"0")}</strong><small>ACROSS AVAILABLE CASES</small></div>
+   <div><span className="number-label">03 / CURRENT RECORD</span><strong>{String(events.length).padStart(2,"0")}</strong><small>EVENTS IN SELECTED TIMELINE</small></div>
+   <div className="numbers-note"><span>THE PRINCIPLE</span><p>We do not make the incident disappear. We make it understandable.</p></div>
+  </section>
+
+  <section className="archive-section section-wrap">
+   <div className="section-index"><span>02 / THE CASE REGISTER</span><button className="inline-arrow" onClick={()=>setModal("archive")}>VIEW COMPLETE INDEX <ArrowUpRight size={13}/></button></div>
+   <div className="archive-heading"><h2>OTHER STORIES.<br/><em>SAME QUESTIONS.</em></h2><p>Every file is a different failure pattern. The work begins when scattered details are treated as one connected story.</p></div>
+   <div className="case-register">
+    <div className="register-head"><span>REFERENCE / SUBJECT</span><span>CLASSIFICATION</span><span>SEVERITY</span><span>STATUS</span><span>OPEN FILE</span></div>
+    {cases.slice(0,4).map((item,index)=><motion.button className={"register-row "+(item.id===active?.id?"selected":"")} key={item.id} onClick={()=>chooseCase(item)} initial={{opacity:0,x:-18}} whileInView={{opacity:1,x:0}} viewport={{once:true}} transition={{delay:index*.07}}>
+     <span className="register-subject"><small>{item.id} / {item.date}</small><b>{item.title}</b></span><span className="register-class">{item.category}</span><span><i className={"severity-dot "+item.severity.toLowerCase()}/>{item.severity}</span><span className="register-status">{item.status}</span><span className="register-open"><ArrowUpRight size={17}/></span>
+    </motion.button>)}
+   </div>
+   <div className="archive-foot"><span>THE REGISTER IS A WORKING RECORD — NOT A HALL OF FAME.</span><button onClick={()=>setModal("archive")}>SEARCH ALL FILES <Search size={14}/></button></div>
+  </section>
+
+  <section className="method-section" id="method">
+   <div className="method-inner section-wrap">
+    <div className="section-index light"><span>03 / THE INVESTIGATIVE METHOD</span><span>FROM NOISE TO NARRATIVE</span></div>
+    <div className="method-heading"><span className="vertical-note">FIELD MANUAL / 001</span><h2>DON'T JUST<br/>FIND THE <em>ERROR.</em><br/>FIND THE CHAIN.</h2><p>Incidents rarely announce their root cause. They leave fragments. OUT OF ORDER gives those fragments a place to meet.</p></div>
+    <div className="method-steps">
+     <article><span>01</span><div className="step-icon"><FileSearch/></div><div><h3>COLLECT THE FRAGMENTS</h3><p>Bring logs, events, transaction references and operational records into one case. Preserve the source and context of every item.</p></div><b>01—03</b></article>
+     <article><span>02</span><div className="step-icon"><Network/></div><div><h3>CONNECT WHAT BELONGS</h3><p>Surface relationships through shared identifiers, source overlap and time proximity. Every suggested link carries an explanation.</p></div><b>04—06</b></article>
+     <article><span>03</span><div className="step-icon"><Crosshair/></div><div><h3>CHALLENGE THE THEORY</h3><p>Build hypotheses. Attach supporting and contradicting evidence. Keep confidence visible, and uncertainty impossible to ignore.</p></div><b>07—09</b></article>
+    </div>
+    <div className="method-disclaimer"><ShieldAlert size={16}/><span>ANALYTICAL ASSISTANCE, NOT AUTOMATED VERDICT. Correlation is a lead. Human review remains essential.</span></div>
+   </div>
+  </section>
+
+  <section className="feature-spread section-wrap">
+   <div className="section-index"><span>04 / INSIDE THE RECORD</span><span>TOOLS FOR THE UNCOMFORTABLE QUESTIONS</span></div>
+   <div className="feature-grid">
+    <div className="feature-main"><div className="feature-kicker">THE SEQUENCE / 01</div><div className="timeline-visual"><span>14:32:08.102</span><i/><b>PAYMENT CAPTURED</b><span>14:32:08.418</span><i className="hot"/><b className="hot-text">RETRY ISSUED</b><span>14:32:09.004</span><i/><b>SECOND CAPTURE</b><span>14:32:11.730</span><i/><b>RECONCILIATION GAP</b></div><h3>A TIMELINE THAT<br/><em>SHOWS THE GAPS.</em></h3><p>Reconstruct event order across services. Search the sequence, isolate event types and inspect the moments where the story changes.</p><button className="feature-link" onClick={()=>setModal("case")}>INSPECT THE SEQUENCE <ArrowUpRight size={14}/></button></div>
+    <div className="feature-side">
+     <div className="feature-note"><div className="feature-kicker">THE HYPOTHESIS / 02</div><div className="hypothesis-quote">“A retry generated a new idempotency key.”</div><div className="confidence-line"><span>PRELIMINARY CONFIDENCE</span><b>{analysis?.findings.confidence??75}%</b></div><div className="confidence-track"><i style={{width:(analysis?.findings.confidence??75)+"%"}}/></div><p>Evidence-backed hypotheses. Supporting and contradicting signals stay visible, side by side.</p><button className="feature-link" onClick={()=>setModal("case")}>EXAMINE THE FINDING <ArrowUpRight size={14}/></button></div>
+     <div className="feature-stamp"><AudioLines size={22}/><span>NO BLACK BOX<br/>WITHOUT A REASON.</span><b>TRACEABLE BY DESIGN</b></div>
+    </div>
+   </div>
+  </section>
+
+  <section className="closing-section">
+   <div className="closing-top"><span>05 / WHEN THE NOISE SETTLES</span><span>THE RECORD REMAINS</span></div>
+   <div className="closing-title"><span className="closing-index">OUT OF ORDER / VORNEX</span><h2>MAKE THE<br/><em>UNEXPLAINED,</em><br/>EXPLAINABLE.</h2><button className="button-red" onClick={()=>setModal("archive")}>EXPLORE THE CASE REGISTER <ArrowUpRight size={15}/></button></div>
+   <div className="closing-bottom"><span>BUILT FOR INVESTIGATORS, ENGINEERS & THE CURIOUS.</span><span>FOLLOW THE EVIDENCE. NOT THE NOISE.</span></div>
+  </section>
+
+  <footer className="gazette-footer"><div className="footer-brand"><span>OUT OF <i>ORDER</i></span><small>A VORNEX INVESTIGATION PRODUCT</small></div><div className="footer-note">A RECORD OF THINGS THAT WENT WRONG.<br/>AND THE EVIDENCE LEFT BEHIND.</div><div className="footer-meta"><span>© 2026 VORNEX</span><span>INDEPENDENT INCIDENT INTELLIGENCE</span></div></footer>
+
+  <AnimatePresence>{modal&&<motion.div className="modal-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onMouseDown={event=>{if(event.target===event.currentTarget)setModal(null);}}>
+   <motion.section className={"editorial-modal "+(modal==="case"?"case-modal":"")} initial={{y:38,opacity:0,scale:.985}} animate={{y:0,opacity:1,scale:1}} exit={{y:22,opacity:0,scale:.985}} transition={{duration:.32,ease:[.22,1,.36,1]}} role="dialog" aria-modal="true" aria-label={modal==="case"?"Investigation dossier":modal==="archive"?"Case index":"Method notes"}>
+    <div className="modal-masthead"><span>OUT OF ORDER / PRIVATE RECORDS OFFICE</span><button onClick={()=>setModal(null)} aria-label="Close dialog"><X size={20}/></button></div>
+    {modal==="case"&&<div className="dossier-content">
+     <div className="dossier-kicker"><span>CASE DOSSIER / {active?.id||"UNASSIGNED"}</span><span className="red-stamp">{active?.severity||"OPEN"} / {active?.status||"REVIEW"}</span></div>
+     <h2>{active?.title||"Investigation record"}</h2><p className="dossier-summary">{active?.summary}</p>
+     <div className="dossier-stats"><div><small>CASE REFERENCE</small><b>{active?.id}</b></div><div><small>IMPACT</small><b>{active?.impact}</b></div><div><small>EVIDENCE</small><b>{allEvidence.length}</b></div><div><small>EVENTS</small><b>{events.length}</b></div></div>
+     <div className="dossier-columns">
+      <div><div className="modal-section-head"><span>01 / RECONSTRUCTED SEQUENCE</span><small>{events.length} EVENTS</small></div>{loading?<p className="modal-empty">RECONSTRUCTING SOURCE EVENTS...</p>:events.length?events.map((event:IncidentEvent)=><div className="dossier-event" key={event.id}><time>{formatTime(event.occurred_at)}</time><i/><div><b>{event.title}</b><small>{event.service} / {event.event_type}</small><p>{event.detail}</p></div></div>):<p className="modal-empty">No event sequence is available for this record.</p>}</div>
+      <div><div className="modal-section-head"><span>02 / EVIDENCE INDEX</span><small>{allEvidence.length} RECORDS</small></div>{allEvidence.length?allEvidence.map((item:Evidence,index:number)=><div className="dossier-evidence" key={item.id}><button onClick={()=>setExpandedEvidence(expandedEvidence===item.id?null:item.id)}><span>0{index+1}</span><b>{item.reference}</b><small>{item.kind.toUpperCase()} / {item.source}</small><ChevronRight size={14}/></button><p>{item.description}</p>{expandedEvidence===item.id&&<pre>{JSON.stringify(item.content||{},null,2)}</pre>}</div>):<p className="modal-empty">No source records are available.</p>}
+       <div className="finding-box"><div className="modal-section-head"><span>03 / PRELIMINARY FINDING</span><small>{analysis?.findings.confidence_band||"PENDING"}</small></div><b>{analysis?.findings.root_cause_candidate||"No supported candidate yet."}</b><div className="finding-meter"><i style={{width:(analysis?.findings.confidence||0)+"%"}}/></div><span>{analysis?.findings.confidence??0}% CONFIDENCE — NOT CERTAINTY</span><p>{analysis?.findings.basis||"A finding requires linked evidence and analyst review."}</p></div>
+      </div>
+     </div>
+     <div className="modal-footer-actions"><span>ILLUSTRATIVE MVP / ANALYST REVIEW REQUIRED</span><button onClick={()=>downloadCaseReport("md",active,detail,analysis)}><Download size={14}/> EXPORT RECORD</button><button className="modal-close-text" onClick={()=>setModal(null)}>CLOSE FILE <X size={13}/></button></div>
+    </div>}
+    {modal==="archive"&&<div className="archive-modal-content"><div className="dossier-kicker"><span>REGISTER / ALL AVAILABLE FILES</span><span>{cases.length} RECORDS</span></div><h2>The case index.</h2><label className="archive-search"><Search size={17}/><input autoFocus value={archiveQuery} onChange={event=>setArchiveQuery(event.target.value)} placeholder="Search reference, incident, category..."/></label><div className="archive-modal-list">{filteredCases.map(item=><button key={item.id} onClick={()=>chooseCase(item)}><span>{item.id}</span><b>{item.title}</b><small>{item.category} / {item.severity}</small><ArrowUpRight size={16}/></button>)}{!filteredCases.length&&<p className="modal-empty">NO MATCHING FILES IN THIS EDITION.</p>}</div></div>}
+    {modal==="method"&&<div className="archive-modal-content"><div className="dossier-kicker"><span>FIELD MANUAL / 001</span><span>THE METHOD</span></div><h2>Evidence before explanation.</h2><p className="dossier-summary">OUT OF ORDER groups scattered incident artifacts into a reviewable investigation record. Relationships are suggested through explicit rules and every finding remains preliminary.</p><div className="method-modal-note">01 — INGEST SOURCE RECORDS<br/>02 — NORMALIZE IDENTIFIERS & TIME<br/>03 — CORRELATE WITH EXPLAINABLE RULES<br/>04 — REVIEW SUPPORTING AND CONTRADICTING EVIDENCE<br/>05 — RECORD AN ANALYST-REVIEWED CONCLUSION</div><p className="modal-empty">This MVP uses deterministic correlation rules. It is not a validated production forensic engine.</p></div>}
+   </motion.section>
+  </motion.div>}</AnimatePresence>
  </main>;
 }
-
-function Metric({label,value,note}:{label:string;value:string;note:string}){return <div className="metric-card"><span>{label}</span><strong>{value}</strong><small>{note}</small></div>}
-function PanelHead({index,title,action,onAction}:{index:string;title:string;action?:string;onAction?:()=>void}){return <div className="panel-head"><span>{index} / {title}</span>{action&&<button onClick={onAction}>{action} ↗</button>}</div>}
-function Setting({label,value}:{label:string;value:string}){return <div className="setting-row"><span>{label}</span><b>{value}</b></div>}
 export default App;
