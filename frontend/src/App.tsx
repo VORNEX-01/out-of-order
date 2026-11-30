@@ -10,6 +10,7 @@ import { EvidencePanel } from "./features/investigation/EvidencePanel";
 import { CaseHeader } from "./features/investigation/CaseHeader";
 import { AnalysisWorkspace } from "./features/analysis/AnalysisWorkspace";
 import { WorkflowDesk } from "./features/workflows/WorkflowDesk";
+import { downloadCaseReport } from "./features/reports/exportReport";
 import { apiUrl, fetchJson } from "./services/api";
 
 type Page = "overview" | "cases" | "evidence" | "hypotheses" | "activity" | "reports" | "settings";
@@ -146,7 +147,7 @@ function App(){
 
     {page==="reports"&&<section className="page-content">
      <div className="page-heading"><div><div className="eyebrow">RECORDS / 06</div><h1>Reports & findings<span>.</span></h1><p>A concise intelligence summary generated from the currently indexed incident records.</p></div><div className="heading-stamp">FIELD<br/>SUMMARY</div></div>
-     <div className="report-cover"><div className="report-cover-top"><span>OUT OF ORDER / INVESTIGATION REPORT</span><span>O/O — {active?.id||"0000"}</span></div><div className="report-title">THE INCIDENT<br/><em>RECORD.</em></div><div className="report-cover-meta"><span>SUBJECT<b>{active?.title||"No case selected"}</b></span><span>CLASSIFICATION<b>{active?.severity||"—"}</b></span><span>STATUS<b>{active?.status||"—"}</b></span></div></div>
+     <div className="report-cover"><div className="report-export-actions"><button onClick={()=>downloadCaseReport("md",active,detail,analysis)}>EXPORT MARKDOWN ↓</button><button onClick={()=>downloadCaseReport("json",active,detail,analysis)}>EXPORT JSON ↓</button></div><div className="report-cover-top"><span>OUT OF ORDER / INVESTIGATION REPORT</span><span>O/O — {active?.id||"0000"}</span></div><div className="report-title">THE INCIDENT<br/><em>RECORD.</em></div><div className="report-cover-meta"><span>SUBJECT<b>{active?.title||"No case selected"}</b></span><span>CLASSIFICATION<b>{active?.severity||"—"}</b></span><span>STATUS<b>{active?.status||"—"}</b></span></div></div>
      <div className="report-grid"><div className="surface-panel"><PanelHead index="01" title="CASE SUMMARY"/><p>{active?.summary||"Select a case to generate a report summary."}</p></div><div className="surface-panel"><PanelHead index="02" title="CURRENT FINDING"/><p>{analysis?.findings.root_cause_candidate||"No root-cause candidate is currently available."}</p><strong className="report-confidence">{analysis?analysis.findings.confidence+"% CONFIDENCE":"—"}</strong></div></div>
      <div className="report-footnote">PRELIMINARY OUTPUT / GENERATED FROM THE CURRENT LOCAL DATASET / HUMAN REVIEW REQUIRED</div>
     </section>}
