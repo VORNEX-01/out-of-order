@@ -165,3 +165,11 @@ h2 span{font:12px 'DM Mono',monospace;color:#77786e;vertical-align:middle}
 .graph-edge>span{text-align:center;color:#e56d48}
 .graph-edge>small,.graph-edge>em{grid-column:1/-1;font:8px 'DM Mono',monospace;color:#8d8e82;font-style:normal}
 .graph-edge>em{color:#c3b66c}
+
+.findings-block{margin-top:14px;border-color:#665d42;background:#24241e}
+.findings-block h3{color:#e56d48}
+.finding-main{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.finding-main>b{font:500 17px/1.35 'Playfair Display',serif;color:#eae5d9;max-width:760px}
+.finding-main>strong{font:22px 'DM Mono',monospace;color:#c3b66c;white-space:nowrap}
+.findings-block>p{font:8px 'DM Mono',monospace;color:#c3b66c;letter-spacing:.5px;margin:12px 0 7px}
+.findings-block>small{font:8px 'DM Mono',monospace;color:#77786e;line-height:1.6}
