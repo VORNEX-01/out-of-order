@@ -1,0 +1,97 @@
+import re
+from itertools import combinations
+
+IDENTIFIER_PATTERN = re.compile(r"\\b(?:TX|ORD|PAY|CHK|REQ|USR)-[A-Z0-9-]{3,}\\b", re.IGNORECASE)
+
+def _evidence_text(item):
+    parts = [item.reference, item.source, item.description]
+    if isinstance(item.content, dict):
+        parts.extend(str(value) for value in item.content.values())
+    return " ".join(parts)
+
+def _identifiers(item):
+    return {value.upper() for value in IDENTIFIER_PATTERN.findall(_evidence_text(item))}
+
+def analyze_case(case):
+    """Build an explainable evidence graph and a deterministic event timeline."""
+    evidence = list(case.evidence.all().order_by("occurred_at"))
+    events = list(case.events.select_related("evidence").order_by("occurred_at"))
+
+    nodes = [{
+        "id": str(item.id),
+        "reference": item.reference,
+        "kind": item.kind,
+        "source": item.source,
+        "occurred_at": item.occurred_at.isoformat(),
+        "identifiers": sorted(_identifiers(item)),
+    } for item in evidence]
+
+    edges = []
+    for left, right in combinations(evidence, 2):
+        shared = sorted(_identifiers(left) & _identifiers(right))
+        seconds = abs((right.occurred_at - left.occurred_at).total_seconds())
+        reason = None
+        strength = 0.0
+        if shared:
+            reason = "shared_identifier"
+            strength = 0.95
+        elif left.source == right.source:
+            reason = "same_source"
+            strength = 0.55
+        elif seconds <= 120:
+            reason = "temporal_proximity"
+            strength = 0.35
+        elif seconds <= 600:
+            reason = "nearby_in_time"
+            strength = 0.18
+        if reason:
+            edges.append({
+                "source": str(left.id),
+                "target": str(right.id),
+                "reason": reason,
+                "strength": strength,
+                "shared_identifiers": shared,
+                "time_delta_seconds": int(seconds),
+            })
+
+    hypotheses = []
+    for hypothesis in case.hypotheses.prefetch_related("evidence_links"):
+        links = list(hypothesis.evidence_links.all())
+        supports = sum(1 for link in links if link.stance == "supports")
+        contradicts = sum(1 for link in links if link.stance == "contradicts")
+        total = supports + contradicts
+        confidence = round((supports / total) * 100, 1) if total else float(hypothesis.confidence)
+        hypotheses.append({
+            "id": str(hypothesis.id),
+            "title": hypothesis.title,
+            "explanation": hypothesis.explanation,
+            "is_primary": hypothesis.is_primary,
+            "supporting_evidence": supports,
+            "contradicting_evidence": contradicts,
+            "confidence": confidence,
+        })
+
+    timeline = [{
+        "id": str(event.id),
+        "occurred_at": event.occurred_at.isoformat(),
+        "service": event.service,
+        "event_type": event.event_type,
+        "title": event.title,
+        "detail": event.detail,
+        "evidence_reference": event.evidence.reference if event.evidence else None,
+    } for event in events]
+
+    return {
+        "case_reference": case.reference,
+        "is_demo": case.is_demo,
+        "timeline": timeline,
+        "graph": {"nodes": nodes, "edges": edges},
+        "hypotheses": hypotheses,
+        "summary": {
+            "evidence_count": len(nodes),
+            "event_count": len(timeline),
+            "relationship_count": len(edges),
+            "hypothesis_count": len(hypotheses),
+            "method": "deterministic_rules",
+        },
+    }
