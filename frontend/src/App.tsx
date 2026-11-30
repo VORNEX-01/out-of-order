@@ -1,21 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowDown, ArrowUpRight, Search, Clock3, FileText, Network, Fingerprint, Crosshair, ChevronRight } from "lucide-react";
-import type { CaseAnalysis as Analysis, CaseDetail as Detail, CaseItem } from "./domain/types";
-import { API } from "./services/api";
+import { useCaseWorkspace } from "./hooks/useCaseWorkspace";
+import { formatUtcTime as timeOf } from "./domain/format";
 
-const demo:CaseItem[]=[
-{id:"INC-0248",title:"The duplicate charge",category:"PAYMENT INTEGRITY",severity:"CRITICAL",status:"IN REVIEW",date:"NOV 28, 2026",time:"14:32:08 UTC",impact:"$18,420",summary:"A retry loop appears to have crossed the payment boundary. 34 customers report duplicate captures.",signals:128},
-{id:"INC-0247",title:"Inventory afterimage",category:"DATA CONSISTENCY",severity:"HIGH",status:"IN REVIEW",date:"NOV 27, 2026",time:"09:16:42 UTC",impact:"612 units",summary:"Warehouse counts diverge from the order ledger after a delayed synchronization window.",signals:86},
-{id:"INC-0246",title:"A quiet disappearance",category:"ORDER LIFECYCLE",severity:"HIGH",status:"NEW",date:"NOV 26, 2026",time:"22:04:19 UTC",impact:"19 orders",summary:"Successful payment events have no corresponding order records in the primary service.",signals:64},
-{id:"INC-0245",title:"The eleven-minute gap",category:"SERVICE DEGRADATION",severity:"MEDIUM",status:"RESOLVED",date:"NOV 24, 2026",time:"11:51:03 UTC",impact:"11m 42s",summary:"A queue consumer stopped acknowledging messages while upstream health checks stayed green.",signals:43}
-];
-const timeOf=(s:string)=>new Date(s).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",timeZone:"UTC"});
+
 function App(){
- const [cases,setCases]=useState(demo),[selected,setSelected]=useState("INC-0248"),[query,setQuery]=useState(""),[filter,setFilter]=useState("ALL"),[detail,setDetail]=useState<Detail|null>(null),[analysis,setAnalysis]=useState<Analysis|null>(null),[loading,setLoading]=useState(false),[online,setOnline]=useState(false),[allEvidence,setAllEvidence]=useState(false),[eventFilter,setEventFilter]=useState("ALL"),[eventQuery,setEventQuery]=useState(""),[selectedEvidence,setSelectedEvidence]=useState<string|null>(null);
+ const {cases,selected,setSelected,detail,analysis,loading,online}=useCaseWorkspace();
+ const [query,setQuery]=useState(""),[filter,setFilter]=useState("ALL"),[allEvidence,setAllEvidence]=useState(false),[eventFilter,setEventFilter]=useState("ALL"),[eventQuery,setEventQuery]=useState(""),[selectedEvidence,setSelectedEvidence]=useState<string|null>(null);
  const active=cases.find(c=>c.id===selected)||cases[0];
- useEffect(()=>{const ctl=new AbortController();fetch(API+"/cases/?page_size=50",{signal:ctl.signal}).then(r=>{if(!r.ok)throw Error();return r.json()}).then((p:{results?:Array<Record<string,unknown>>}|Array<Record<string,unknown>>)=>{const rows=Array.isArray(p)?p:p.results||[];const mapped=rows.map((r):CaseItem=>{const d=new Date(String(r.detected_at));return{uuid:String(r.id),id:String(r.reference),title:String(r.title),category:String(r.category),severity:String(r.severity||"medium").toUpperCase() as CaseItem["severity"],status:String(r.status||"new").replace("_"," ").toUpperCase() as CaseItem["status"],date:d.toLocaleDateString("en-US",{month:"short",day:"2-digit",year:"numeric",timeZone:"UTC"}).toUpperCase(),time:timeOf(String(r.detected_at))+" UTC",impact:String(r.impact_label||"Under review"),summary:String(r.summary),signals:Number(r.evidence_count||0)}});if(mapped.length){setCases(mapped);setSelected(mapped[0].id);setOnline(true)}}).catch(()=>setOnline(false));return()=>ctl.abort()},[]);
- useEffect(()=>{const c=cases.find(x=>x.id===selected);if(!c?.uuid){setDetail(null);setAnalysis(null);return}const ctl=new AbortController();setLoading(true);setDetail(null);setAnalysis(null);Promise.all([fetch(API+"/cases/"+c.uuid+"/",{signal:ctl.signal}),fetch(API+"/cases/"+c.uuid+"/analysis/",{signal:ctl.signal})]).then(async([a,b])=>{if(!a.ok||!b.ok)throw Error();const [d,x]=await Promise.all([a.json(),b.json()]);setDetail(d);setAnalysis(x)}).catch(()=>{if(!ctl.signal.aborted){setDetail(null);setAnalysis(null)}}).finally(()=>{if(!ctl.signal.aborted)setLoading(false)});return()=>ctl.abort()},[selected,cases]);
  const filtered=useMemo(()=>cases.filter(c=>(filter==="ALL"||c.status===filter)&&[c.id,c.title,c.category,c.summary].join(" ").toLowerCase().includes(query.toLowerCase())),[cases,filter,query]);
  const evidence=detail?.evidence||[],events=detail?.events||[];
  const eventTypes=Array.from(new Set(events.map(e=>e.event_type)));
