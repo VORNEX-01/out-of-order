@@ -27,6 +27,7 @@ The API is available at `http://127.0.0.1:8000/api/`.
 - `GET /api/health/` — service health
 - `GET /api/cases/` — paginated incident archive; optional `status`, `severity`, and `search` query parameters
 - `GET /api/cases/{uuid}/` — case details, evidence, timeline events, and hypotheses
+- `GET /api/cases/{uuid}/analysis/` — deterministic evidence graph, reconstructed timeline, relationship reasons, and hypothesis assessment
 
 ## Data model
 
