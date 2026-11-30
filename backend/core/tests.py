@@ -3,11 +3,13 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 from .models import IncidentCase
 
+
 class HealthEndpointTests(TestCase):
     def test_health_endpoint_returns_service_status(self):
         response = APIClient().get("/api/health/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["status"], "ok")
+
 
 class CaseArchiveEndpointTests(TestCase):
     def setUp(self):
@@ -35,6 +37,7 @@ class CaseArchiveEndpointTests(TestCase):
         self.assertIn("evidence", response.data)
         self.assertIn("events", response.data)
 
+
 class CaseAnalysisEndpointTests(TestCase):
     def setUp(self):
         from django.core.management import call_command
@@ -53,3 +56,12 @@ class CaseAnalysisEndpointTests(TestCase):
         self.assertEqual(response.data["findings"]["confidence"], 75.0)
         self.assertEqual(response.data["findings"]["confidence_band"], "moderate")
         self.assertEqual(len(response.data["hypotheses"]), 1)
+
+    def test_analysis_exposes_evidence_provenance_for_each_hypothesis(self):
+        response = self.client.get(f"/api/cases/{self.case.id}/analysis/")
+        self.assertEqual(response.status_code, 200)
+        hypothesis = response.data["hypotheses"][0]
+        self.assertIn("evidence_links", hypothesis)
+        self.assertEqual(len(hypothesis["evidence_links"]), 4)
+        self.assertTrue(all(link["stance"] in {"supports", "contradicts"} for link in hypothesis["evidence_links"]))
+        self.assertTrue(all(link["reference"] and link["rationale"] is not None for link in hypothesis["evidence_links"]))

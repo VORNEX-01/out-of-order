@@ -3,14 +3,17 @@ from itertools import combinations
 
 IDENTIFIER_PATTERN = re.compile(r"\b(?:TX|ORD|PAY|CHK|REQ|USR)-[A-Z0-9-]{3,}\b", re.IGNORECASE)
 
+
 def _evidence_text(item):
     parts = [item.reference, item.source, item.description]
     if isinstance(item.content, dict):
         parts.extend(str(value) for value in item.content.values())
     return " ".join(parts)
 
+
 def _identifiers(item):
     return {value.upper() for value in IDENTIFIER_PATTERN.findall(_evidence_text(item))}
+
 
 def analyze_case(case):
     """Build an explainable evidence graph and a deterministic event timeline."""
@@ -33,17 +36,13 @@ def analyze_case(case):
         reason = None
         strength = 0.0
         if shared:
-            reason = "shared_identifier"
-            strength = 0.95
+            reason, strength = "shared_identifier", 0.95
         elif left.source == right.source:
-            reason = "same_source"
-            strength = 0.55
+            reason, strength = "same_source", 0.55
         elif seconds <= 120:
-            reason = "temporal_proximity"
-            strength = 0.35
+            reason, strength = "temporal_proximity", 0.35
         elif seconds <= 600:
-            reason = "nearby_in_time"
-            strength = 0.18
+            reason, strength = "nearby_in_time", 0.18
         if reason:
             edges.append({
                 "source": str(left.id),
@@ -55,12 +54,22 @@ def analyze_case(case):
             })
 
     hypotheses = []
-    for hypothesis in case.hypotheses.prefetch_related("evidence_links"):
-        links = list(hypothesis.evidence_links.all())
+    for hypothesis in case.hypotheses.prefetch_related("evidence_links__evidence"):
+        links = list(hypothesis.evidence_links.select_related("evidence").all())
         supports = sum(1 for link in links if link.stance == "supports")
         contradicts = sum(1 for link in links if link.stance == "contradicts")
         total = supports + contradicts
         confidence = round((supports / total) * 100, 1) if total else float(hypothesis.confidence)
+        linked_evidence = [{
+            "id": str(link.evidence.id),
+            "reference": link.evidence.reference,
+            "kind": link.evidence.kind,
+            "source": link.evidence.source,
+            "occurred_at": link.evidence.occurred_at.isoformat(),
+            "description": link.evidence.description,
+            "stance": link.stance,
+            "rationale": link.rationale,
+        } for link in links]
         hypotheses.append({
             "id": str(hypothesis.id),
             "title": hypothesis.title,
@@ -69,6 +78,7 @@ def analyze_case(case):
             "supporting_evidence": supports,
             "contradicting_evidence": contradicts,
             "confidence": confidence,
+            "evidence_links": linked_evidence,
         })
 
     ranked_hypotheses = sorted(hypotheses, key=lambda item: item["confidence"], reverse=True)
