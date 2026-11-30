@@ -16,9 +16,9 @@ class Command(BaseCommand):
                 "impact_label": "$18,420",
                 "evidence": [
                     ("EV-248-01", "transaction", "payment-gateway", -8, "Gateway captured payment TX-8841."),
-                    ("EV-248-02", "http", "checkout-api", -7, "Checkout retried after a gateway timeout."),
-                    ("EV-248-03", "log", "order-service", -6, "Idempotency key was regenerated on retry."),
-                    ("EV-248-04", "alert", "ledger-monitor", -5, "Two capture records share one customer checkout."),
+                    ("EV-248-02", "http", "checkout-api", -7, "Checkout retried after a gateway timeout for TX-8841."),
+                    ("EV-248-03", "log", "order-service", -6, "Idempotency key was regenerated while retrying TX-8841."),
+                    ("EV-248-04", "alert", "ledger-monitor", -5, "Two capture records share one customer checkout, TX-8841."),
                 ],
             },
             {
