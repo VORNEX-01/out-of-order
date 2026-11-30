@@ -7,7 +7,10 @@ import {
   Search, SlidersHorizontal, Workflow,
 } from "lucide-react";
 
+type InvestigationDetail = { evidence: Array<{id:string; reference:string; kind:string; source:string; occurred_at:string; description:string}>; events: Array<{id:string; occurred_at:string; service:string; event_type:string; title:string; detail:string}>; hypotheses: Array<{id:string; title:string; explanation:string; confidence:string; is_primary:boolean}>; };
+
 type CaseItem = {
+  uuid?: string;
   id: string; title: string; category: string; severity: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
   status: "IN REVIEW" | "NEW" | "RESOLVED"; date: string; time: string;
   impact: string; summary: string; signals: number; accent: string;
@@ -30,6 +33,9 @@ function App() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("INC-0248");
   const [showFilters, setShowFilters] = useState(false);
+  const [investigationOpen, setInvestigationOpen] = useState(false);
+  const [investigationLoading, setInvestigationLoading] = useState(false);
+  const [investigation, setInvestigation] = useState<InvestigationDetail | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,6 +50,7 @@ function App() {
           const detected = new Date(String(record.detected_at));
           const status = String(record.status || "new").replace("_", " ").toUpperCase() as CaseItem["status"];
           return {
+            uuid: String(record.id),
             id: String(record.reference),
             title: String(record.title),
             category: String(record.category),
@@ -53,7 +60,7 @@ function App() {
             time: detected.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" }) + " UTC",
             impact: String(record.impact_label || "Under review"),
             summary: String(record.summary),
-            signals: Number(record.evidence_count || 0) + Number(record.event_count || 0),
+            signals: Number(record.evidence_count || 0),
             accent: "coral",
           };
         });
@@ -75,6 +82,19 @@ function App() {
   }), [caseItems, activeFilter, query]);
 
   const selectedCase = caseItems.find((item) => item.id === selected) ?? demoCases[0];
+
+  const openCase = async () => {
+    setInvestigationOpen(true);
+    setInvestigation(null);
+    if (!selectedCase.uuid) return;
+    setInvestigationLoading(true);
+    try {
+      const response = await fetch(API_BASE + "/cases/" + selectedCase.uuid + "/");
+      if (!response.ok) throw new Error("Case detail unavailable");
+      setInvestigation(await response.json() as InvestigationDetail);
+    } catch { setInvestigation(null); }
+    finally { setInvestigationLoading(false); }
+  };
 
   return (
     <main className="app-shell">
@@ -118,9 +138,9 @@ function App() {
           </section>
 
           <section className="metrics" aria-label="Archive overview">
-            <div className="metric"><span className="metric-label">OPEN INVESTIGATIONS <CircleDot size={13}/></span><strong>03</strong><small><span className="metric-up"><ArrowUpRight size={12}/> 1</span> since yesterday</small></div>
-            <div className="metric"><span className="metric-label">EVIDENCE INDEXED <Layers3 size={13}/></span><strong>321</strong><small>Across all active cases</small></div>
-            <div className="metric"><span className="metric-label">EST. OPERATIONAL IMPACT <Activity size={13}/></span><strong>$18.4k</strong><small>Highest active exposure</small></div>
+            <div className="metric"><span className="metric-label">OPEN INVESTIGATIONS <CircleDot size={13}/></span><strong>{String(caseItems.filter((item) => item.status !== "RESOLVED").length).padStart(2, "0")}</strong><small><span className="metric-up"><ArrowUpRight size={12}/> 1</span> since yesterday</small></div>
+            <div className="metric"><span className="metric-label">EVIDENCE INDEXED <Layers3 size={13}/></span><strong>{caseItems.reduce((total, item) => total + item.signals, 0).toLocaleString("en-US")}</strong><small>Across all active cases</small></div>
+            <div className="metric"><span className="metric-label">EST. OPERATIONAL IMPACT <Activity size={13}/></span><strong>{caseItems.find((item) => item.severity === "CRITICAL")?.impact ?? "—"}</strong><small>Highest active exposure</small></div>
             <div className="metric metric-note"><span className="metric-label">FIELD NOTE <AudioWaveform size={13}/></span><p>“The first explanation<br/>is rarely the right one.”</p><small>INVESTIGATION PRINCIPLE / 01</small></div>
           </section>
 
