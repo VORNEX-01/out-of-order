@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUpRight, Clock3,  } from "lucide-react";
+import { ArrowDown, ArrowUpRight,  } from "lucide-react";
 import { useCaseWorkspace } from "./hooks/useCaseWorkspace";
 import { CaseArchive } from "./features/archive/CaseArchive";
 import { TimelinePanel } from "./features/investigation/TimelinePanel";
 import { EvidencePanel } from "./features/investigation/EvidencePanel";
+import { CaseHeader } from "./features/investigation/CaseHeader";
 import { AnalysisWorkspace } from "./features/analysis/AnalysisWorkspace";
 
 
@@ -24,8 +25,7 @@ function App(){
   </section>
   <section className="manifesto"><div className="manifesto-label">01 / THE PRINCIPLE</div><div className="manifesto-content"><p className="manifesto-quote">A symptom is not a cause.<br/><em>A log line is not a story.</em></p><p className="manifesto-note">OUT OF ORDER is an investigation workspace for incidents that refuse to explain themselves. It connects evidence, reconstructs sequences, and makes every conclusion answerable to its source.</p></div></section>
   <CaseArchive cases={filtered} selected={selected} onSelect={setSelected} query={query} onQueryChange={setQuery} filter={filter} onFilterChange={setFilter}/>
-  <section className="case-study" id="investigation"><div className="section-topline"><span>03 / ACTIVE INVESTIGATION</span><span>SELECTED DOSSIER ↘</span></div><div className="case-study-head"><div><div className="case-ref">{active.id} <span>/{active.category}</span></div><h2>{active.title}<sup>†</sup></h2><p>{active.summary}</p></div><div className="case-seal"><span>CASE</span><b>{active.id.slice(-4)}</b><span>{active.severity} PRIORITY</span></div></div>
-   <div className="case-facts"><div><small>FIRST DETECTED</small><b><Clock3 size={14}/>{active.time}</b></div><div><small>ESTIMATED IMPACT</small><b>{active.impact}</b></div><div><small>LINKED SIGNALS</small><b>{active.signals} RECORDS</b></div><div><small>CASE STATUS</small><b className="red-text">{active.status}</b></div></div>
+  <section className="case-study" id="investigation"><div className="section-topline"><span>03 / ACTIVE INVESTIGATION</span><span>SELECTED DOSSIER ↘</span></div><CaseHeader item={active}/>
    <div className="investigation-grid"><TimelinePanel events={events} loading={loading} query={eventQuery} onQueryChange={setEventQuery} filter={eventFilter} onFilterChange={setEventFilter}/><EvidencePanel evidence={detail?.evidence||[]} loading={loading}/></div>
    <AnalysisWorkspace analysis={analysis}/>
    <div className="caution-note"><b>† INVESTIGATIVE CAUTION</b><span>Findings are provisional and limited to the evidence currently indexed. Correlation does not establish causation. Every conclusion remains subject to review.</span></div>
