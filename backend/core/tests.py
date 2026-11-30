@@ -49,4 +49,7 @@ class CaseAnalysisEndpointTests(TestCase):
         self.assertEqual(response.data["summary"]["event_count"], 4)
         self.assertGreater(response.data["summary"]["relationship_count"], 0)
         self.assertEqual(response.data["summary"]["method"], "deterministic_rules")
+        self.assertEqual(response.data["findings"]["root_cause_candidate"], "Retry generated a new idempotency key")
+        self.assertEqual(response.data["findings"]["confidence"], 75.0)
+        self.assertEqual(response.data["findings"]["confidence_band"], "moderate")
         self.assertEqual(len(response.data["hypotheses"]), 1)
