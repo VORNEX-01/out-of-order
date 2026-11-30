@@ -136,6 +136,15 @@ npm run dev
 
 Open the local URL printed by Vite (normally `http://localhost:5173`). If the API is unavailable, the archive falls back to clearly illustrative local sample records.
 
+
+
+### API endpoints
+
+- `GET /api/health/` — API health.
+- `GET /api/cases/` — searchable, filterable incident archive.
+- `GET /api/cases/{uuid}/` — case detail with evidence, events, and hypotheses.
+- `GET /api/cases/{uuid}/analysis/` — deterministic evidence correlation, relationship graph, timeline, and hypothesis assessment.
+
 ### Repository map
 
 - `frontend/` — React + TypeScript web application.
