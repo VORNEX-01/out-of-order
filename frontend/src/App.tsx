@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity, Archive, ArrowUpRight, BarChart3, BookOpen, CheckCircle2,
-  FileSearch, FolderKanban, LogIn, LogOut, Radio, Settings, ShieldAlert,
+  FileSearch, FolderKanban, LogIn, LogOut, MessageSquareText, Radio, Settings, ShieldAlert,
 } from "lucide-react";
 import { useCaseWorkspace } from "./hooks/useCaseWorkspace";
 import { CaseArchive } from "./features/archive/CaseArchive";
@@ -10,17 +10,20 @@ import { EvidencePanel } from "./features/investigation/EvidencePanel";
 import { CaseHeader } from "./features/investigation/CaseHeader";
 import { AnalysisWorkspace } from "./features/analysis/AnalysisWorkspace";
 import { WorkflowDesk } from "./features/workflows/WorkflowDesk";
+import { NotesPage } from "./features/notes/NotesPage";
 import { downloadCaseReport } from "./features/reports/exportReport";
 import { apiUrl, fetchJson } from "./services/api";
 
-type Page = "overview" | "cases" | "evidence" | "hypotheses" | "activity" | "reports" | "settings";
+type Page = "overview" | "cases" | "evidence" | "hypotheses" | "notes" | "activity" | "reports" | "settings";
 type AuditRow = {id:string;action:string;target_type:string;target_id:string;actor:string;changes:Record<string,unknown>;created_at:string};
+type NoteRow = {id:string;body:string;visibility:string;author:string;created_at:string};
 
 const navigation: {id:Page;label:string;icon:typeof Activity;group:string}[] = [
   {id:"overview",label:"Overview",icon:BarChart3,group:"WORKSPACE"},
   {id:"cases",label:"Case files",icon:FolderKanban,group:"WORKSPACE"},
   {id:"evidence",label:"Evidence desk",icon:FileSearch,group:"INTELLIGENCE"},
   {id:"hypotheses",label:"Hypothesis board",icon:BookOpen,group:"INTELLIGENCE"},
+  {id:"notes",label:"Analyst notes",icon:MessageSquareText,group:"RECORDS"},
   {id:"activity",label:"Activity log",icon:Activity,group:"RECORDS"},
   {id:"reports",label:"Reports",icon:Archive,group:"RECORDS"},
   {id:"settings",label:"Workspace settings",icon:Settings,group:"SYSTEM"},
@@ -39,6 +42,7 @@ function App(){
  const [loginOpen,setLoginOpen]=useState(false),[loginName,setLoginName]=useState(""),[password,setPassword]=useState("");
  const [loginError,setLoginError]=useState(""),[audit,setAudit]=useState<AuditRow[]>([]);
  const [auditError,setAuditError]=useState("");
+ const [notes,setNotes]=useState<NoteRow[]>([]);
  useEffect(()=>{if(!token){setRole("viewer");return;}fetchJson<{role:string;username:string}>("/auth/me/").then(profile=>{setRole(profile.role);sessionStorage.setItem("ooo_role",profile.role);setUsername(profile.username);}).catch(()=>setRole("viewer"));},[token]);
  const active=cases.find(c=>c.id===selected)||cases[0];
  const filtered=useMemo(()=>cases.filter(c=>(filter==="ALL"||c.status===filter)&&[c.id,c.title,c.category,c.summary].join(" ").toLowerCase().includes(query.toLowerCase())),[cases,filter,query]);
@@ -50,6 +54,7 @@ function App(){
   return ()=>controller.abort();
  },[token,role,active?.uuid]);
 
+ useEffect(()=>{if(!token||role==="viewer"||!active?.uuid){setNotes([]);return;}const controller=new AbortController();fetchJson<NoteRow[]>(`/cases/${active.uuid}/notes/`,controller.signal).then(setNotes).catch(()=>setNotes([]));return()=>controller.abort();},[token,role,active?.uuid,detail]);
  async function signIn(event:React.FormEvent){
   event.preventDefault();setLoginError("");
   try{
@@ -140,6 +145,7 @@ function App(){
      <p className="method-note standalone-note">Confidence values are calculated from linked supporting and contradicting records. They are not statistical probabilities or proof of causation.</p>
     </section>}
 
+    {page==="notes"&&<NotesPage active={active} notes={notes} canRead={!!token&&role!=="viewer"} onSignIn={()=>setLoginOpen(true)} onChangeCase={()=>navigate("cases")}/>}
     {page==="activity"&&<section className="page-content">
      <div className="page-heading"><div><div className="eyebrow">RECORDS / 05</div><h1>Activity log<span>.</span></h1><p>A chronological record of analyst actions affecting the selected case.</p></div><div className="heading-stamp">AUDIT<br/>TRAIL</div></div>
      {!token||role==="viewer"?<div className="access-notice"><ShieldAlert size={22}/><div><b>ANALYST AUTHENTICATION REQUIRED</b><span>Sign in with an analyst or administrator account to view the protected audit trail.</span></div><button onClick={()=>setLoginOpen(true)}>SIGN IN ↗</button></div>:<section className="surface-panel activity-panel"><PanelHead index="05" title={"AUDIT ENTRIES / "+(active?.id||"—")}/>
