@@ -1,5 +1,7 @@
 import uuid
+from django.conf import settings
 from django.db import models
+
 
 class TimeStampedModel(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -8,6 +10,7 @@ class TimeStampedModel(models.Model):
 
     class Meta:
         abstract = True
+
 
 class IncidentCase(TimeStampedModel):
     class Severity(models.TextChoices):
@@ -37,6 +40,7 @@ class IncidentCase(TimeStampedModel):
     def __str__(self):
         return f"{self.reference} — {self.title}"
 
+
 class Evidence(TimeStampedModel):
     class Kind(models.TextChoices):
         LOG = "log", "Application log"
@@ -60,6 +64,7 @@ class Evidence(TimeStampedModel):
     def __str__(self):
         return f"{self.reference} ({self.kind})"
 
+
 class IncidentEvent(TimeStampedModel):
     case = models.ForeignKey(IncidentCase, on_delete=models.CASCADE, related_name="events")
     evidence = models.ForeignKey(Evidence, on_delete=models.SET_NULL, null=True, blank=True, related_name="events")
@@ -72,6 +77,7 @@ class IncidentEvent(TimeStampedModel):
     class Meta:
         ordering = ["occurred_at"]
 
+
 class Hypothesis(TimeStampedModel):
     case = models.ForeignKey(IncidentCase, on_delete=models.CASCADE, related_name="hypotheses")
     title = models.CharField(max_length=180)
@@ -81,6 +87,7 @@ class Hypothesis(TimeStampedModel):
 
     class Meta:
         ordering = ["-confidence"]
+
 
 class HypothesisEvidence(models.Model):
     class Stance(models.TextChoices):
@@ -96,3 +103,30 @@ class HypothesisEvidence(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["hypothesis", "evidence"], name="unique_hypothesis_evidence")
         ]
+
+
+class AnalystNote(TimeStampedModel):
+    class Visibility(models.TextChoices):
+        TEAM = "team", "Team"
+        PRIVATE = "private", "Private"
+
+    case = models.ForeignKey(IncidentCase, on_delete=models.CASCADE, related_name="analyst_notes")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="incident_notes")
+    body = models.TextField()
+    visibility = models.CharField(max_length=10, choices=Visibility.choices, default=Visibility.TEAM)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class AuditEntry(models.Model):
+    case = models.ForeignKey(IncidentCase, on_delete=models.CASCADE, related_name="audit_entries")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="incident_audit_entries")
+    action = models.CharField(max_length=64)
+    target_type = models.CharField(max_length=48)
+    target_id = models.CharField(max_length=64, blank=True)
+    changes = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]

@@ -1,0 +1,120 @@
+from django.db import models, transaction
+from django.shortcuts import get_object_or_404
+from rest_framework import generics, permissions
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import AnalystNote, AuditEntry, Evidence, Hypothesis, IncidentCase
+from .workflow_serializers import (
+    AnalystNoteSerializer, HypothesisEvidenceWriteSerializer,
+    HypothesisWriteSerializer, WritableCaseSerializer, WritableEvidenceSerializer,
+)
+
+
+def record(request, case, action, target, target_id=None, changes=None):
+    AuditEntry.objects.create(
+        case=case, actor=request.user, action=action,
+        target_type=target, target_id=str(target_id or ""),
+        changes=changes or {},
+    )
+
+
+class AuthStatusView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response({"authenticated": True, "username": request.user.get_username()})
+
+
+class CaseWriteListView(generics.ListCreateAPIView):
+    queryset = IncidentCase.objects.all().order_by("-detected_at")
+    serializer_class = WritableCaseSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            case = serializer.save(is_demo=False)
+            record(self.request, case, "case.created", "case", case.pk, {"reference": case.reference})
+
+
+class CaseWriteDetailView(generics.RetrieveUpdateAPIView):
+    queryset = IncidentCase.objects.all()
+    serializer_class = WritableCaseSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_update(self, serializer):
+        instance = self.get_object()
+        before = {field: getattr(instance, field) for field in ("title", "severity", "status", "summary")}
+        with transaction.atomic():
+            case = serializer.save()
+            after = {field: getattr(case, field) for field in before}
+            changes = {key: {"from": str(before[key]), "to": str(after[key])} for key in before if before[key] != after[key]}
+            if changes:
+                record(self.request, case, "case.updated", "case", case.pk, changes)
+
+
+class EvidenceCreateView(generics.CreateAPIView):
+    serializer_class = WritableEvidenceSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            evidence = serializer.save()
+            record(self.request, evidence.case, "evidence.ingested", "evidence", evidence.pk,
+                   {"reference": evidence.reference, "kind": evidence.kind})
+
+
+class AnalystNoteListCreateView(generics.ListCreateAPIView):
+    serializer_class = AnalystNoteSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return AnalystNote.objects.filter(case_id=self.kwargs["case_id"]).filter(
+            models.Q(visibility="team") | models.Q(author=self.request.user)
+        ).select_related("author")
+
+    def perform_create(self, serializer):
+        case = get_object_or_404(IncidentCase, pk=self.kwargs["case_id"])
+        with transaction.atomic():
+            note = serializer.save(case=case, author=self.request.user)
+            record(self.request, case, "note.created", "note", note.pk)
+
+
+class HypothesisListCreateView(generics.ListCreateAPIView):
+    serializer_class = HypothesisWriteSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Hypothesis.objects.filter(case_id=self.kwargs["case_id"])
+
+    def perform_create(self, serializer):
+        case = get_object_or_404(IncidentCase, pk=self.kwargs["case_id"])
+        with transaction.atomic():
+            hypothesis = serializer.save(case=case)
+            record(self.request, case, "hypothesis.created", "hypothesis", hypothesis.pk)
+
+
+class HypothesisEvidenceCreateView(generics.CreateAPIView):
+    serializer_class = HypothesisEvidenceWriteSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            link = serializer.save()
+            record(self.request, link.hypothesis.case, "hypothesis.evidence_linked", "hypothesis_evidence", link.pk,
+                   {"evidence": link.evidence.reference, "stance": link.stance})
+
+
+class AuditTrailView(generics.ListAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return AuditEntry.objects.filter(case_id=self.kwargs["case_id"]).select_related("actor").order_by("-created_at")
+
+    def list(self, request, *args, **kwargs):
+        rows = self.get_queryset()[:200]
+        return Response([{
+            "id": str(row.pk), "action": row.action, "target_type": row.target_type,
+            "target_id": row.target_id, "actor": row.actor.get_username(),
+            "changes": row.changes, "created_at": row.created_at,
+        } for row in rows])

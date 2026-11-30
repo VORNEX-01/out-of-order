@@ -10,10 +10,14 @@ export function useCaseWorkspace() {
   const [analysis, setAnalysis] = useState<CaseAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
   const [online, setOnline] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const reload = () => setRevision((value) => value + 1);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchJson<Array<Record<string, unknown>> | { results?: Array<Record<string, unknown>> }>("/cases/?page_size=50", controller.signal)
+    fetchJson<Array<Record<string, unknown>> | { results?: Array<Record<string, unknown>> }>(
+      "/cases/?page_size=50", controller.signal
+    )
       .then((payload) => {
         const rows = Array.isArray(payload) ? payload : payload.results ?? [];
         const mapped = rows.map((row): CaseItem => {
@@ -34,13 +38,13 @@ export function useCaseWorkspace() {
         });
         if (mapped.length) {
           setCases(mapped);
-          setSelected(mapped[0].id);
+          setSelected((current) => mapped.some((item) => item.id === current) ? current : mapped[0].id);
           setOnline(true);
         }
       })
       .catch(() => setOnline(false));
     return () => controller.abort();
-  }, []);
+  }, [revision]);
 
   useEffect(() => {
     const current = cases.find((item) => item.id === selected);
@@ -71,7 +75,7 @@ export function useCaseWorkspace() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [selected, cases]);
+  }, [selected, cases, revision]);
 
-  return { cases, selected, setSelected, detail, analysis, loading, online };
+  return { cases, selected, setSelected, detail, analysis, loading, online, reload };
 }
