@@ -1,10 +1,12 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.utils import timezone as django_timezone
 from rest_framework.test import APITestCase
 
 from core.models import AuditEntry, IncidentCase
+from rest_framework.authtoken.models import Token
 
 
 class PublicCaseIsolationTests(APITestCase):
@@ -60,3 +62,11 @@ class PublicCaseIsolationTests(APITestCase):
         self.assertTrue(AuditEntry.objects.filter(case=self.private, action="event.recorded").exists())
         detail = self.client.get(f"/api/cases/{self.private.pk}/")
         self.assertEqual(detail.data["events"][0]["title"], "Retry scheduled")
+
+    def test_expired_token_is_rejected_and_revoked(self):
+        self.authenticate()
+        token = Token.objects.get(user=self.analyst)
+        Token.objects.filter(pk=token.pk).update(created=django_timezone.now() - timedelta(hours=13))
+        response = self.client.get("/api/auth/me/")
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(Token.objects.filter(pk=token.pk).exists())
