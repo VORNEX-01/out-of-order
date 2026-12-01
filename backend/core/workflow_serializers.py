@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import AnalystNote, Evidence, Hypothesis, IncidentCase, HypothesisEvidence
+from .models import AnalystNote, Evidence, Hypothesis, IncidentCase, IncidentEvent, HypothesisEvidence
 
 
 class WritableCaseSerializer(serializers.ModelSerializer):
@@ -31,6 +31,20 @@ class EvidenceUpdateSerializer(serializers.ModelSerializer):
         model = Evidence
         fields = ["id", "case", "reference", "kind", "source", "occurred_at", "content", "description"]
         read_only_fields = ["id", "case"]
+
+
+class WritableEventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = IncidentEvent
+        fields = ["id", "case", "evidence", "occurred_at", "service", "event_type", "title", "detail"]
+        read_only_fields = ["id"]
+
+    def validate(self, attrs):
+        evidence = attrs.get("evidence")
+        case = attrs.get("case")
+        if evidence and case and evidence.case_id != case.pk:
+            raise serializers.ValidationError("Linked evidence must belong to the same case.")
+        return attrs
 
 
 class AnalystNoteSerializer(serializers.ModelSerializer):

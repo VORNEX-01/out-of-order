@@ -11,6 +11,7 @@ from .permissions import CanWriteInvestigation
 from .workflow_serializers import (
     AnalystNoteSerializer, EvidenceUpdateSerializer, HypothesisEvidenceWriteSerializer,
     HypothesisWriteSerializer, WritableCaseSerializer, WritableEvidenceSerializer,
+    WritableEventSerializer,
 )
 
 
@@ -101,6 +102,17 @@ class EvidenceUpdateView(generics.RetrieveUpdateAPIView):
             evidence = serializer.save()
             if changes:
                 record(self.request, evidence.case, "evidence.updated", "evidence", evidence.pk, changes)
+
+
+class EventCreateView(generics.CreateAPIView):
+    serializer_class = WritableEventSerializer
+    permission_classes = [permissions.IsAuthenticated, CanWriteInvestigation]
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            event = serializer.save()
+            record(self.request, event.case, "event.recorded", "event", event.pk,
+                   {"service": event.service, "event_type": event.event_type, "title": event.title})
 
 
 class AnalystNoteListCreateView(generics.ListCreateAPIView):

@@ -5,13 +5,14 @@ import { useCaseWorkspace } from "./hooks/useCaseWorkspace";
 import { downloadCaseReport } from "./features/reports/exportReport";
 import type { CaseItem, Evidence, IncidentEvent } from "./domain/types";
 import { ScrollArtifact } from "./components/ScrollArtifact";
+import { AnalystConsole } from "./features/notes/AnalystConsole";
 
 type ModalKind = "case" | "archive" | "method" | null;
 const reveal={hidden:{opacity:0,y:28},show:{opacity:1,y:0,transition:{duration:.7,ease:[.22,1,.36,1] as const}}};
 const stagger={show:{transition:{staggerChildren:.09}}};
 
 function App(){
- const {cases,selected,setSelected,detail,analysis,loading}=useCaseWorkspace();
+ const {cases,selected,setSelected,detail,analysis,loading,reload}=useCaseWorkspace();
  const [modal,setModal]=useState<ModalKind>(null);
  const [archiveQuery,setArchiveQuery]=useState("");
  const [registerQuery,setRegisterQuery]=useState("");
@@ -21,6 +22,10 @@ function App(){
  const active=cases.find(item=>item.id===selected)||cases[0];
  const allEvidence=detail?.evidence||[];
  const events=detail?.events||[];
+ const displayTimeline:IncidentEvent[]=events.length?events.slice(0,4):active?.isDemo?[{id:"t1",occurred_at:"2026-04-18T14:32:08.102Z",title:"Payment captured",event_type:"CAPTURE",service:"PAYMENT GATEWAY",detail:"Illustrative event"},{id:"t2",occurred_at:"2026-04-18T14:32:08.418Z",title:"Retry issued",event_type:"RETRY",service:"CHECKOUT SERVICE",detail:"Illustrative event"},{id:"t3",occurred_at:"2026-04-18T14:32:09.004Z",title:"Second capture",event_type:"CAPTURE",service:"PAYMENT GATEWAY",detail:"Illustrative event"},{id:"t4",occurred_at:"2026-04-18T14:32:11.730Z",title:"Reconciliation gap",event_type:"RECONCILIATION",service:"LEDGER",detail:"Illustrative event"}]:[];
+ const displayDelayEvents:IncidentEvent[]=events.length?events.slice(0,3):active?.isDemo?[{id:"d1",occurred_at:"2026-04-18T14:32:08.102Z",title:"Payment accepted",service:"PAYMENT GATEWAY",event_type:"CAPTURE",detail:"Illustrative event"},{id:"d2",occurred_at:"2026-04-18T14:32:08.418Z",title:"Retry issued",service:"CHECKOUT SERVICE",event_type:"RETRY",detail:"Illustrative event"},{id:"d3",occurred_at:"2026-04-18T14:32:13.238Z",title:"Second capture",service:"PAYMENT GATEWAY",event_type:"CAPTURE",detail:"Illustrative event"}]:[];
+ const displayEvidence:Evidence[]=allEvidence.length?allEvidence.slice(0,3):active?.isDemo?[{id:"demo-ev-1",reference:"TX_09F2",kind:"TRANSACTION",source:"PAYMENT GATEWAY",occurred_at:"2026-04-18T14:32:08.102Z",description:"A repeated transaction signature appears in the retry window."},{id:"demo-ev-2",reference:"EV_77A1",kind:"EVENT",source:"ORDER SERVICE",occurred_at:"2026-04-18T14:32:08.418Z",description:"The order state diverges from the payment record."},{id:"demo-ev-3",reference:"LG_11C0",kind:"LOG",source:"WORKER NODE",occurred_at:"2026-04-18T14:32:09.004Z",description:"An unexpected retry is recorded after timeout."}]:[];
+
  const filteredCases=useMemo(()=>cases.filter(item=>[item.id,item.title,item.category,item.summary].join(" ").toLowerCase().includes(archiveQuery.toLowerCase())),[cases,archiveQuery]);
  const registerCases=useMemo(()=>cases.filter(item=>(registerFilter==="ALL"||item.severity.toUpperCase()===registerFilter)&&[item.id,item.title,item.category,item.summary].join(" ").toLowerCase().includes(registerQuery.toLowerCase())).slice(0,6),[cases,registerFilter,registerQuery]);
  const totalSignals=cases.reduce((sum,item)=>sum+item.signals,0);
@@ -34,7 +39,7 @@ function App(){
   <header className="masthead">
    <a className="masthead-brand" href="#top" onClick={e=>{e.preventDefault();navTo("top");}} aria-label="Out of Order home"><span className="brand-overline">A FORENSIC RECORD OF DIGITAL FAILURE</span><span className="brand-title">OUT OF <i>ORDER</i><sup>®</sup></span></a>
    <div className="masthead-center"><span>THE INCIDENT GAZETTE</span><span>INVESTIGATIVE RECORD&nbsp; / &nbsp;ISSUE 001</span></div>
-   <nav className={"masthead-nav "+(mobileMenu?"is-open":"")}><button onClick={()=>navTo("dispatches")}>DISPATCHES</button><button onClick={()=>navTo("method")}>THE METHOD</button><button onClick={()=>setModal("archive")}>CASE INDEX <ArrowUpRight size={12}/></button></nav>
+   <nav className={"masthead-nav "+(mobileMenu?"is-open":"")}><button onClick={()=>navTo("dispatches")}>DISPATCHES</button><button onClick={()=>navTo("method")}>THE METHOD</button><button onClick={()=>setModal("archive")}>CASE INDEX <ArrowUpRight size={12}/></button><button onClick={()=>navTo("analyst-desk")}>ANALYST DESK <ArrowUpRight size={12}/></button></nav>
    <button className="mobile-menu" onClick={()=>setMobileMenu(v=>!v)} aria-label="Toggle navigation">{mobileMenu?<X/>:<Menu/>}</button>
   </header>
 
@@ -118,7 +123,7 @@ function App(){
    <div className="section-index"><span>01 / THE LEAD STORY</span><span>OPEN INVESTIGATION — {active?.id||"NO ACTIVE FILE"}</span></div>
    <div className="lead-grid">
     <div className="lead-copy">
-     <div className="story-label"><i/> CASE FILE / {active?.severity||"—"} PRIORITY</div>
+     <div className="story-label"><i/> CASE FILE / {active?.severity||"—"} PRIORITY <span className="demo-record-tag">{active?.isDemo?"ILLUSTRATIVE DEMO RECORD":"OPERATIONAL CASE FILE"}</span></div>
      <h2>{active?.title||"The record is still being assembled."}</h2>
      <p className="lead-summary">{active?.summary||"Select a case to inspect its evidence trail."}</p>
      <div className="lead-meta"><div><small>CASE REFERENCE</small><b>{active?.id||"—"}</b></div><div><small>REPORTED</small><b>{active?.date||"—"}</b></div><div><small>EXPOSURE / IMPACT</small><b>{active?.impact||"—"}</b></div></div>
@@ -130,8 +135,8 @@ function App(){
       <div className="evidence-big-number">{String(allEvidence.length||active?.signals||0).padStart(2,"0")}</div>
       <div className="evidence-caption"><b>RECORDS IN THE FILE</b><span>Raw signals, event traces and source material. Each item retains its origin.</span></div>
       <div className="paper-separator"/>
-      {(allEvidence.length?allEvidence.slice(0,3):[{reference:"TX_09F2",kind:"TRANSACTION",source:"PAYMENT GATEWAY",description:"A repeated transaction signature appears in the retry window."},{reference:"EV_77A1",kind:"EVENT",source:"ORDER SERVICE",description:"The order state diverges from the payment record."},{reference:"LG_11C0",kind:"LOG",source:"WORKER NODE",description:"An unexpected retry is recorded after timeout."}] as Evidence[]).map((item,index)=><div className="evidence-slip" key={item.id||item.reference}><span>0{index+1}</span><div><b>{item.reference}</b><small>{item.kind.toUpperCase()} / {item.source}</small><p>{item.description}</p></div><ArrowUpRight size={14}/></div>)}
-      <div className="paper-foot"><span>ORIGIN PRESERVED</span><span>CHAIN OF CUSTODY / CONCEPT</span></div>
+      {displayEvidence.map((item,index)=><div className="evidence-slip" key={item.id||item.reference}><span>0{index+1}</span><div><b>{item.reference}</b><small>{item.kind.toUpperCase()} / {item.source}</small><p>{item.description}</p></div><ArrowUpRight size={14}/></div>)}
+      <div className="paper-foot"><span>ORIGIN PRESERVED</span><span>{active?.isDemo?"DEMO SOURCE MATERIAL":"SOURCE MATERIAL"}</span></div>
      </div>
      <div className="paper-shadow-note"><span>FIELD NOTE / 01</span><strong>{events.length>1?((new Date(events[events.length-1].occurred_at).getTime()-new Date(events[0].occurred_at).getTime())/1000).toFixed(2):"N/A"}</strong><small>SECONDS / FIRST TO LAST<br/>RECORDED EVENT</small><i>O/O / ARCHIVE</i></div>
     </div>
@@ -176,9 +181,9 @@ function App(){
   <section className="feature-spread section-wrap">
    <div className="section-index"><span>04 / INSIDE THE RECORD</span><span>TOOLS FOR THE UNCOMFORTABLE QUESTIONS</span></div>
    <div className="feature-grid">
-    <div className="feature-main"><div className="feature-kicker">THE SEQUENCE / 01</div><div className="timeline-visual">{(events.length?events.slice(0,4):[{id:"t1",occurred_at:"2026-04-18T14:32:08.102Z",title:"Payment captured",event_type:"CAPTURE"},{id:"t2",occurred_at:"2026-04-18T14:32:08.418Z",title:"Retry issued",event_type:"RETRY"},{id:"t3",occurred_at:"2026-04-18T14:32:09.004Z",title:"Second capture",event_type:"CAPTURE"},{id:"t4",occurred_at:"2026-04-18T14:32:11.730Z",title:"Reconciliation gap",event_type:"RECONCILIATION"}] as IncidentEvent[]).map((event,index)=><Fragment key={event.id}><span>{formatTime(event.occurred_at)}</span><i className={index===1?"hot":""}/><b className={index===1?"hot-text":""}>{event.title.toUpperCase()}</b></Fragment>)}</div><h3>THE INCIDENT,<br/><em>RECONSTRUCTED.</em></h3><p>Reconstruct event order across services. Search the sequence, isolate event types and inspect the moments where the story changes.</p><button className="feature-link" onClick={()=>setModal("case")}>INSPECT THE SEQUENCE <ArrowUpRight size={14}/></button></div>
+    <div className="feature-main"><div className="feature-kicker">THE SEQUENCE / 01</div><div className="timeline-visual">{displayTimeline.length?displayTimeline.map((event,index)=><Fragment key={event.id}><span>{formatTime(event.occurred_at)}</span><i className={index===1?"hot":""}/><b className={index===1?"hot-text":""}>{event.title.toUpperCase()}</b></Fragment>):<p className="timeline-empty">NO EVENT SEQUENCE RECORDED.</p>}</div><h3>THE INCIDENT,<br/><em>RECONSTRUCTED.</em></h3><p>Reconstruct event order across services. Search the sequence, isolate event types and inspect the moments where the story changes.</p><button className="feature-link" onClick={()=>setModal("case")}>INSPECT THE SEQUENCE <ArrowUpRight size={14}/></button></div>
     <div className="feature-side">
-     <div className="feature-note"><div className="feature-kicker">THE DELAYED STORY / 02</div><div className="delay-head"><span>THE GAP BETWEEN EVENTS</span><b>+{events.length>1?((new Date(events[1].occurred_at).getTime()-new Date(events[0].occurred_at).getTime())/1000).toFixed(2):"04.82"}<small> SEC</small></b></div><p className="delay-intro">A sequence can look harmless until the timestamps are placed side by side.</p><div className="delay-sequence">{(events.length?events.slice(0,3):[{id:"d1",occurred_at:"2026-04-18T14:32:08.102Z",title:"Payment accepted",service:"PAYMENT GATEWAY"},{id:"d2",occurred_at:"2026-04-18T14:32:08.418Z",title:"Retry issued",service:"CHECKOUT SERVICE"},{id:"d3",occurred_at:"2026-04-18T14:32:13.238Z",title:"Second capture",service:"PAYMENT GATEWAY"}] as IncidentEvent[]).map((event,index)=><div className={"delay-event "+(index===1?"delay-event-hot":"")} key={event.id}><time>{formatTime(event.occurred_at)}</time><i/><span><b>{event.title}</b><small>{event.service}</small></span></div>)}</div><div className="delay-verdict"><span>PRELIMINARY SIGNAL</span><b>{analysis?.findings.confidence??75}%</b><div className="confidence-track"><i style={{width:(analysis?.findings.confidence??75)+"%"}}/></div><small>{analysis?.findings.root_cause_candidate||"Retry timing may explain the duplicate write."}</small></div><button className="feature-link" onClick={()=>setModal("case")}>EXAMINE THE SEQUENCE <ArrowUpRight size={14}/></button></div>
+     <div className="feature-note"><div className="feature-kicker">THE DELAYED STORY / 02</div><div className="delay-head"><span>THE GAP BETWEEN EVENTS</span><b>+{events.length>1?((new Date(events[1].occurred_at).getTime()-new Date(events[0].occurred_at).getTime())/1000).toFixed(2):active?.isDemo?"04.82":"—"}<small> SEC</small></b></div><p className="delay-intro">A sequence can look harmless until the timestamps are placed side by side.</p><div className="delay-sequence">{displayDelayEvents.length?displayDelayEvents.map((event,index)=><div className={"delay-event "+(index===1?"delay-event-hot":"")} key={event.id}><time>{formatTime(event.occurred_at)}</time><i/><span><b>{event.title}</b><small>{event.service}</small></span></div>):<p className="delay-empty">NO EVENT RECORDS HAVE BEEN INGESTED FOR THIS CASE.</p>}</div><div className="delay-verdict"><span>PRELIMINARY SIGNAL</span><b>{analysis?.findings.confidence??0}%</b><div className="confidence-track"><i style={{width:(analysis?.findings.confidence??0)+"%"}}/></div><small>{analysis?.findings.root_cause_candidate||"No hypothesis has been linked to evidence."}</small></div><button className="feature-link" onClick={()=>setModal("case")}>EXAMINE THE SEQUENCE <ArrowUpRight size={14}/></button></div>
      <div className="feature-stamp"><AudioLines size={22}/><span>NO BLACK BOX<br/>WITHOUT A REASON.</span><b>TRACEABLE BY DESIGN</b></div>
     </div>
    </div>
@@ -190,6 +195,8 @@ function App(){
    <div className="closing-title"><span className="closing-index">OUT OF ORDER / INVESTIGATION DESK</span><h2>MAKE THE<br/><em>UNEXPLAINED,</em><br/>EXPLAINABLE.</h2><button className="button-red" onClick={()=>setModal("archive")}>EXPLORE THE CASE REGISTER <ArrowUpRight size={15}/></button></div>
    <div className="closing-bottom"><span>BUILT FOR INVESTIGATORS, ENGINEERS & THE CURIOUS.</span><span>FOLLOW THE EVIDENCE. NOT THE NOISE.</span></div>
   </section>
+
+  <AnalystConsole caseUuid={active?.uuid} caseItem={active} hypotheses={analysis?.hypotheses||[]} evidence={allEvidence} onSaved={reload}/>
 
   <footer className="gazette-footer"><div className="footer-brand"><span>OUT OF <i>ORDER</i></span><small>INDEPENDENT INCIDENT INVESTIGATION</small></div><div className="footer-note">A RECORD OF THINGS THAT WENT WRONG.<br/>AND THE EVIDENCE LEFT BEHIND.</div><div className="footer-meta"><span>© 2026 VORNEX</span><span>INDEPENDENT INCIDENT INTELLIGENCE</span></div></footer>
 

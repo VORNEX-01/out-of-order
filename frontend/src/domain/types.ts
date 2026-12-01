@@ -7,5 +7,5 @@ export type CaseAnalysis = {
  hypotheses:Array<{id:string;title:string;explanation:string;is_primary:boolean;supporting_evidence:number;contradicting_evidence:number;confidence:number;evidence_links:HypothesisEvidenceLink[]}>;
  findings:{root_cause_candidate:string|null;confidence:number;confidence_band:string;supporting_evidence:number;contradicting_evidence:number;basis:string}
 };
-export type CaseItem = {uuid?:string;id:string;title:string;category:string;severity:"CRITICAL"|"HIGH"|"MEDIUM"|"LOW";status:"IN REVIEW"|"NEW"|"RESOLVED";date:string;time:string;impact:string;summary:string;signals:number};
+export type CaseItem = {uuid?:string;id:string;title:string;category:string;severity:"CRITICAL"|"HIGH"|"MEDIUM"|"LOW";status:"IN REVIEW"|"NEW"|"RESOLVED";date:string;time:string;impact:string;summary:string;signals:number;isDemo:boolean};
 export type CaseDetail = {evidence:Evidence[];events:IncidentEvent[]};

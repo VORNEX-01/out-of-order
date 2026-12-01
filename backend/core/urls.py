@@ -3,7 +3,7 @@ from django.urls import path
 from .views import CaseAnalysisView, CaseDetailView, CaseListView, HealthView
 from .workflow_views import (
     AnalystNoteListCreateView, AuditTrailView, AuthLogoutView, AuthStatusView, CaseWriteDetailView,
-    CaseWriteListView, EvidenceCreateView, EvidenceUpdateView, HypothesisDetailView,
+    CaseWriteListView, EvidenceCreateView, EvidenceUpdateView, EventCreateView, HypothesisDetailView,
     HypothesisEvidenceCreateView, HypothesisListCreateView, ThrottledTokenView,
 )
 
@@ -23,5 +23,6 @@ urlpatterns = [
     path("cases/<uuid:case_id>/audit/", AuditTrailView.as_view(), name="case-audit"),
     path("evidence/ingest/", EvidenceCreateView.as_view(), name="evidence-ingest"),
     path("evidence/<uuid:pk>/", EvidenceUpdateView.as_view(), name="evidence-update"),
+    path("events/ingest/", EventCreateView.as_view(), name="event-ingest"),
     path("hypothesis-evidence/", HypothesisEvidenceCreateView.as_view(), name="hypothesis-evidence"),
 ]

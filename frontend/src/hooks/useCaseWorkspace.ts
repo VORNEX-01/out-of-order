@@ -34,6 +34,7 @@ export function useCaseWorkspace() {
             impact: String(row.impact_label || "Under review"),
             summary: String(row.summary),
             signals: Number(row.evidence_count || 0),
+            isDemo: Boolean(row.is_demo),
           };
         });
         setCases(mapped);
