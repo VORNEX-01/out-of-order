@@ -1,4 +1,4 @@
-export const API=(import.meta.env.VITE_API_BASE_URL||"http://127.0.0.1:8010/api").replace(/\/$/,"");
+export const API=(import.meta.env.VITE_API_BASE_URL||"/api").replace(/\/$/,"");
 export const apiUrl=(path:string)=>API+(path.startsWith("/")?path:"/"+path);
 export function authHeaders():HeadersInit{
  const token=sessionStorage.getItem("ooo_token");

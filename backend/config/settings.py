@@ -38,19 +38,26 @@ TEMPLATES = [{
 }]
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASE_URL = os.getenv("DATABASE_URL")
-if DATABASE_URL and DATABASE_URL.startswith("postgres"):
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if not DEBUG and not DATABASE_URL:
+    raise ImproperlyConfigured("DATABASE_URL must point to PostgreSQL when DEBUG is disabled.")
+if DATABASE_URL.startswith(("postgres://", "postgresql://")):
     import urllib.parse
     parsed = urllib.parse.urlparse(DATABASE_URL)
+    if not all((parsed.path.lstrip("/"), parsed.hostname, parsed.username)):
+        raise ImproperlyConfigured("DATABASE_URL must include a database name, username, and host.")
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": parsed.path.lstrip("/"),
-        "USER": parsed.username,
-        "PASSWORD": parsed.password,
+        "USER": urllib.parse.unquote(parsed.username),
+        "PASSWORD": urllib.parse.unquote(parsed.password or ""),
         "HOST": parsed.hostname,
         "PORT": parsed.port or 5432,
         "OPTIONS": {"sslmode": "require"},
+        "CONN_MAX_AGE": 60,
     }}
+elif DATABASE_URL:
+    raise ImproperlyConfigured("DATABASE_URL must use the postgres:// or postgresql:// scheme.")
 else:
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 
