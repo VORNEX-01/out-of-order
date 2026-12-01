@@ -31,3 +31,6 @@ tmp/
 
 # TypeScript build metadata
 *.tsbuildinfo
+
+# Django collected static assets
+backend/staticfiles/

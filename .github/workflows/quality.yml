@@ -43,5 +43,7 @@ jobs:
           DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
           DATABASE_URL: "postgresql://ci:ci@example.com:5432/ci"
           CORS_ALLOWED_ORIGINS: "https://example.com"
+          CSRF_TRUSTED_ORIGINS: "https://api.example.com"
+      - run: python manage.py collectstatic --noinput
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py test
