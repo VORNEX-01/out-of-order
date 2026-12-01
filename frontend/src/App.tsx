@@ -14,12 +14,15 @@ function App(){
  const {cases,selected,setSelected,detail,analysis,loading}=useCaseWorkspace();
  const [modal,setModal]=useState<ModalKind>(null);
  const [archiveQuery,setArchiveQuery]=useState("");
+ const [registerQuery,setRegisterQuery]=useState("");
+ const [registerFilter,setRegisterFilter]=useState("ALL");
  const [expandedEvidence,setExpandedEvidence]=useState<string|null>(null);
  const [mobileMenu,setMobileMenu]=useState(false);
  const active=cases.find(item=>item.id===selected)||cases[0];
  const allEvidence=detail?.evidence||[];
  const events=detail?.events||[];
  const filteredCases=useMemo(()=>cases.filter(item=>[item.id,item.title,item.category,item.summary].join(" ").toLowerCase().includes(archiveQuery.toLowerCase())),[cases,archiveQuery]);
+ const registerCases=useMemo(()=>cases.filter(item=>(registerFilter==="ALL"||item.severity.toUpperCase()===registerFilter)&&[item.id,item.title,item.category,item.summary].join(" ").toLowerCase().includes(registerQuery.toLowerCase())).slice(0,6),[cases,registerFilter,registerQuery]);
  const totalSignals=cases.reduce((sum,item)=>sum+item.signals,0);
  useEffect(()=>{const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape"){setModal(null);setMobileMenu(false);}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);},[]);
  useEffect(()=>{const nodes=document.querySelectorAll(".lead-grid,.lead-copy,.lead-evidence,.lead-meta > div,.evidence-slip,.numbers-band > div,.archive-heading,.case-register,.method-heading,.method-steps article,.method-disclaimer,.feature-grid,.feature-main,.feature-note,.feature-stamp,.closing-title");const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target);}}),{threshold:.12,rootMargin:"0px 0px -7% 0px"});nodes.forEach(node=>observer.observe(node));return()=>observer.disconnect();},[]);
@@ -88,7 +91,11 @@ function App(){
       <g filter="url(#coreGlow)"><circle cx="380" cy="248" r="52" fill="url(#coreFill)"/></g>
       <g className="map-core-ring" fill="none" stroke="#f0716b"><circle cx="380" cy="248" r="42" strokeOpacity=".8"/><circle cx="380" cy="248" r="58" strokeOpacity=".34" strokeDasharray="3 5"/></g>
       <circle cx="380" cy="248" r="24" fill="#171a20" stroke="#f17a70" strokeWidth="1.5"/>
-      <g className="map-core-symbols" textAnchor="middle" dominantBaseline="central"><text className="core-symbol core-symbol-alert" x="380" y="248">!</text><g className="core-symbol core-symbol-warning" transform="translate(380 248)"><path d="M0 -15L16 13H-16Z" fill="none" stroke="#ff7770" strokeWidth="2.5" strokeLinejoin="round"/><path d="M0 -6V3M0 8V9" stroke="#ffe8df" strokeWidth="2.6" strokeLinecap="round"/></g><g className="core-symbol core-symbol-retry" transform="translate(380 248)" fill="none" stroke="#ffe1d9" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M-11 -3A12 12 0 0 1 10 -8L14 -4M14 -4V-12M14 -4H6M11 4A12 12 0 0 1 -10 9L-14 5M-14 5V13M-14 5H-6"/></g></g>
+      <g className="map-core-symbols" textAnchor="middle">
+       <text className="core-symbol core-symbol-alert" x="380" y="259">!</text>
+       <g className="core-symbol core-symbol-warning" fill="none" stroke="#ff7770" strokeWidth="2.5" strokeLinejoin="round"><path d="M380 232L397 261H363Z"/><path d="M380 241V251M380 256V257" stroke="#ffe8df" strokeWidth="2.5" strokeLinecap="round"/></g>
+       <g className="core-symbol core-symbol-retry" fill="none" stroke="#ffe1d9" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M369 245A12 12 0 0 1 390 240L394 244M394 244V236M394 244H386M391 252A12 12 0 0 1 370 257L366 253M366 253V261M366 253H374"/></g>
+      </g>
       <g fill="#f3e7df" fontFamily="'DM Mono',monospace" textAnchor="middle"><text x="380" y="321" fontSize="11" letterSpacing="1.5">CASE / {active?.id||"DEMO-0248"}</text><text x="380" y="338" fontSize="9" fill="#e36b67" letterSpacing="1">DUPLICATE CAPTURE</text></g>
       <g stroke="#c6cbd0" strokeOpacity=".5" fill="none"><path d="M380 190V158H443M422 248H468V223M338 248H290V279"/></g>
       <g fill="#c0c7cb" fontFamily="'DM Mono',monospace" fontSize="9" letterSpacing=".8"><text x="449" y="155">ROOT EVENT</text><text x="474" y="220">+04.82 SEC</text><text x="224" y="282">FORK / 02</text></g>
@@ -126,7 +133,7 @@ function App(){
       {(allEvidence.length?allEvidence.slice(0,3):[{reference:"TX_09F2",kind:"TRANSACTION",source:"PAYMENT GATEWAY",description:"A repeated transaction signature appears in the retry window."},{reference:"EV_77A1",kind:"EVENT",source:"ORDER SERVICE",description:"The order state diverges from the payment record."},{reference:"LG_11C0",kind:"LOG",source:"WORKER NODE",description:"An unexpected retry is recorded after timeout."}] as Evidence[]).map((item,index)=><div className="evidence-slip" key={item.id||item.reference}><span>0{index+1}</span><div><b>{item.reference}</b><small>{item.kind.toUpperCase()} / {item.source}</small><p>{item.description}</p></div><ArrowUpRight size={14}/></div>)}
       <div className="paper-foot"><span>ORIGIN PRESERVED</span><span>CHAIN OF CUSTODY / CONCEPT</span></div>
      </div>
-     <div className="paper-shadow-note">NOTES FROM<br/>THE FIELD</div>
+     <div className="paper-shadow-note"><span>FIELD NOTE / 01</span><strong>{events.length>1?((new Date(events[events.length-1].occurred_at).getTime()-new Date(events[0].occurred_at).getTime())/1000).toFixed(2):"N/A"}</strong><small>SECONDS / FIRST TO LAST<br/>RECORDED EVENT</small><i>O/O / ARCHIVE</i></div>
     </div>
    </div>
   </section>
@@ -143,8 +150,9 @@ function App(){
    <div className="section-index"><span>02 / THE CASE REGISTER</span><button className="inline-arrow" onClick={()=>setModal("archive")}>VIEW COMPLETE INDEX <ArrowUpRight size={13}/></button></div>
    <div className="archive-heading"><h2>OTHER STORIES.<br/><em>SAME QUESTIONS.</em></h2><p>Each case follows a failure across the systems involved. Inspect the original records, compare event times and examine the relationships that connect the evidence.</p></div>
    <div className="case-register">
+    <div className="register-tools"><label><Search size={16}/><input value={registerQuery} onChange={event=>setRegisterQuery(event.target.value)} placeholder="SEARCH CASES, SERVICES, REFERENCES..." aria-label="Search cases"/></label><div className="register-filters" aria-label="Filter by severity">{["ALL","CRITICAL","HIGH","MEDIUM","LOW"].map(level=><button key={level} className={registerFilter===level?"active":""} onClick={()=>setRegisterFilter(level)}>{level}</button>)}</div><span className="register-count">{registerCases.length} / {cases.length} FILES</span></div>
     <div className="register-head"><span>REFERENCE / SUBJECT</span><span>CLASSIFICATION</span><span>SEVERITY</span><span>STATUS</span><span>OPEN FILE</span></div>
-    {cases.slice(0,4).map((item,index)=><motion.button className={"register-row "+(item.id===active?.id?"selected":"")} key={item.id} onClick={()=>chooseCase(item)} initial={{opacity:0,x:-18}} whileInView={{opacity:1,x:0}} viewport={{once:true}} transition={{delay:index*.07}}>
+    {registerCases.map((item,index)=><motion.button className={"register-row "+(item.id===active?.id?"selected":"")} key={item.id} onClick={()=>chooseCase(item)} initial={{opacity:0,x:-18}} whileInView={{opacity:1,x:0}} viewport={{once:true}} transition={{delay:index*.07}}>
      <span className="register-subject"><small>{item.id} / {item.date}</small><b>{item.title}</b></span><span className="register-class">{item.category}</span><span><i className={"severity-dot "+item.severity.toLowerCase()}/>{item.severity}</span><span className="register-status">{item.status}</span><span className="register-open"><ArrowUpRight size={17}/></span>
     </motion.button>)}
    </div>
